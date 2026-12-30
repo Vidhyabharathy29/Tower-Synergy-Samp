@@ -24,6 +24,7 @@ class Tower {
     this.chains = spec.chains || 0;
     this.splashRadius = spec.splashRadius || 0;
     this.shatterBonus = 0;
+    this.chainSlow = 0; // Shared Frost+Spark synergy: chain lightning slows enemies
     this.synergies = []; // [{ id, name, badgeClass, color }]
   }
 

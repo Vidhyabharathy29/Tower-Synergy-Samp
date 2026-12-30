@@ -15,6 +15,7 @@ const SynergySystem = {
       t.chains = t.spec.chains || 0;
       t.splashRadius = t.spec.splashRadius || 0;
       t.shatterBonus = 0;
+      t.chainSlow = 0;
       t.synergies = [];
     }
 
@@ -59,6 +60,7 @@ const SynergySystem = {
           const spark = a.typeId === "spark" ? a : b;
           frost.slowFactor = Math.min(0.75, frost.slowFactor + 0.12);
           spark.chains += 1;
+          spark.chainSlow = Math.max(spark.chainSlow, 0.35); // Arcs now chill hit enemies
         } else if (rule.id === "plasma") {
           const flare = a.typeId === "flare" ? a : b;
           flare.splashRadius *= 1.3;

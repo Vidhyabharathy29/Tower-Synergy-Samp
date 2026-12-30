@@ -452,6 +452,7 @@ class Game {
       const visited = new Set([target]);
       const points = [{ x: tower.x, y: tower.y }, { x: target.x, y: target.y }];
       this.damageEnemy(target, tower.damage, tower.spec.color);
+      if (tower.chainSlow > 0) target.applySlow(tower.chainSlow, 1.4);
 
       let current = target;
       for (let i = 0; i < tower.chains; i++) {
@@ -469,9 +470,10 @@ class Game {
         visited.add(next);
         points.push({ x: next.x, y: next.y });
         this.damageEnemy(next, tower.damage * 0.72, tower.spec.color);
+        if (tower.chainSlow > 0) next.applySlow(tower.chainSlow, 1.4);
         current = next;
       }
-      this.arcs.push(new LightningArc(points, tower.spec.color));
+      this.arcs.push(new LightningArc(points, tower.chainSlow > 0 ? "#c4b5fd" : tower.spec.color));
     } else {
       this.projectiles.push(new Projectile(tower, target));
     }
