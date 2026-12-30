@@ -451,6 +451,10 @@ class Renderer {
         this.drawSparkSprite(ctx);
       } else if (t.typeId === "flare") {
         this.drawFlareSprite(ctx, t.angle);
+      } else if (t.typeId === "prism") {
+        this.drawPrismSprite(ctx, t.angle);
+      } else if (t.typeId === "vortex") {
+        this.drawVortexSprite(ctx);
       }
 
       // Level pips below tower
@@ -627,6 +631,56 @@ class Renderer {
     ctx.arc(-1, 0, 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+
+  drawPrismSprite(ctx, angle) {
+    ctx.fillStyle = "#1e1b4b";
+    ctx.strokeStyle = "#a78bfa";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.fillStyle = "#a78bfa";
+    ctx.beginPath();
+    ctx.moveTo(17, 0);
+    ctx.lineTo(-9, -12);
+    ctx.lineTo(-9, 12);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#ede9fe";
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawVortexSprite(ctx) {
+    ctx.fillStyle = "#042f2e";
+    ctx.strokeStyle = "#2dd4bf";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#5eead4";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 1.4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, Math.PI, Math.PI * 2.4);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ccfbf1";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   drawEnemies(ctx, enemies) {

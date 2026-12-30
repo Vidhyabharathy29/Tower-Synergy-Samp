@@ -116,6 +116,20 @@ class Game {
         <circle cx="14" cy="14" r="2.2" fill="#fef9c3"/>
       </svg>`;
     }
+    if (id === "prism") {
+      return `<svg viewBox="0 0 28 28" width="22" height="22">
+        <circle cx="14" cy="14" r="11" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.8"/>
+        <polygon points="22,14 9,7 9,21" fill="#a78bfa"/>
+        <circle cx="14" cy="14" r="3" fill="#ede9fe"/>
+      </svg>`;
+    }
+    if (id === "vortex") {
+      return `<svg viewBox="0 0 28 28" width="22" height="22">
+        <circle cx="14" cy="14" r="11" fill="#042f2e" stroke="#2dd4bf" stroke-width="1.8"/>
+        <circle cx="14" cy="14" r="6" fill="none" stroke="#5eead4" stroke-width="1.8"/>
+        <circle cx="14" cy="14" r="2.5" fill="#ccfbf1"/>
+      </svg>`;
+    }
     return `<svg viewBox="0 0 28 28" width="22" height="22">
       <rect x="3" y="3" width="22" height="22" rx="5" fill="#292524" stroke="#c2410c" stroke-width="1.8"/>
       <rect x="13" y="9" width="11" height="10" fill="#44403c"/>
@@ -188,7 +202,7 @@ class Game {
     }, { passive: false });
 
     this.ui.levelBtn.addEventListener("click", () => {
-      this.level = this.level === 1 ? 2 : 1;
+      this.level = this.level >= 3 ? 1 : this.level + 1;
       this.ui.levelBtn.textContent = `Level ${this.level}`;
       this.reset();
     });
@@ -228,6 +242,8 @@ class Game {
       else if (e.key === "2") this.buildTypeId = "frost";
       else if (e.key === "3") this.buildTypeId = "spark";
       else if (e.key === "4") this.buildTypeId = "flare";
+      else if (e.key === "5") this.buildTypeId = "prism";
+      else if (e.key === "6") this.buildTypeId = "vortex";
       else if (e.key === "Escape") {
         this.buildTypeId = null;
         this.selectedTower = null;
@@ -337,7 +353,7 @@ class Game {
   }
 
   reset() {
-    this.gold = this.level === 2 ? CONFIG.START_GOLD + 60 : CONFIG.START_GOLD;
+    this.gold = this.level === 3 ? CONFIG.START_GOLD + 120 : this.level === 2 ? CONFIG.START_GOLD + 60 : CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.waveIndex = 0;
     this.speedMultiplier = 1;

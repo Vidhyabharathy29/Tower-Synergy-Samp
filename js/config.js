@@ -182,9 +182,38 @@ const TOWER_TYPES = {
     splashRadius: 68,
     upgradeCost: 75,
   },
+  prism: {
+    id: "prism",
+    name: "Prism",
+    role: "Beam Amplifier",
+    key: "5",
+    cost: 85,
+    color: "#a78bfa",
+    damage: 20,
+    fireRate: 1.4,
+    range: 175,
+    projectileSpeed: 520,
+    upgradeCost: 70,
+  },
+  vortex: {
+    id: "vortex",
+    name: "Vortex",
+    role: "Gravity Well",
+    key: "6",
+    cost: 95,
+    color: "#2dd4bf",
+    damage: 16,
+    fireRate: 0.75,
+    range: 150,
+    projectileSpeed: 280,
+    splashRadius: 82,
+    slowFactor: 0.35,
+    slowDuration: 1.6,
+    upgradeCost: 80,
+  },
 };
 
-const TOWER_ORDER = ["pulse", "frost", "spark", "flare"];
+const TOWER_ORDER = ["pulse", "frost", "spark", "flare", "prism", "vortex"];
 
 // Pairwise synergy rules between adjacent towers
 const SYNERGY_RULES = {
@@ -192,6 +221,10 @@ const SYNERGY_RULES = {
   "pulse+spark": { id: "overcharge", name: "Overcharge", color: "#fde047", badgeClass: "spark-pulse" },
   "frost+spark": { id: "superconduct", name: "Superconduct", color: "#c4b5fd", badgeClass: "spark-frost" },
   "flare+spark": { id: "plasma", name: "Plasma Nova", color: "#fdba74", badgeClass: "flare-spark" },
+  "flare+prism": { id: "solarbeam", name: "Solar Beam", color: "#c4b5fd", badgeClass: "spark-frost" },
+  "prism+spark": { id: "hyperarc", name: "Hyperarc", color: "#fde047", badgeClass: "spark-pulse" },
+  "frost+vortex": { id: "cryowell", name: "Cryo Well", color: "#67e8f9", badgeClass: "frost-pulse" },
+  "flare+vortex": { id: "singularity", name: "Singularity", color: "#fdba74", badgeClass: "flare-spark" },
 };
 
 function getPairKey(a, b) {

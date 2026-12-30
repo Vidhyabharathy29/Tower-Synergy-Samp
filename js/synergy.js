@@ -65,6 +65,26 @@ const SynergySystem = {
           const flare = a.typeId === "flare" ? a : b;
           flare.splashRadius *= 1.3;
           flare.damage *= 1.25;
+        } else if (rule.id === "solarbeam") {
+          const flare = a.typeId === "flare" ? a : b;
+          flare.damage *= 1.4;
+          a.range *= 1.2;
+          b.range *= 1.2;
+        } else if (rule.id === "hyperarc") {
+          const spark = a.typeId === "spark" ? a : b;
+          spark.chains += 2;
+          a.fireRate *= 1.25;
+          b.fireRate *= 1.25;
+        } else if (rule.id === "cryowell") {
+          a.slowFactor = Math.min(0.75, a.slowFactor + 0.15);
+          b.slowFactor = Math.min(0.75, b.slowFactor + 0.15);
+          const vortex = a.typeId === "vortex" ? a : b;
+          vortex.splashRadius *= 1.25;
+        } else if (rule.id === "singularity") {
+          const vortex = a.typeId === "vortex" ? a : b;
+          const flare = a.typeId === "flare" ? a : b;
+          vortex.splashRadius *= 1.35;
+          flare.damage *= 1.3;
         }
       }
     }
