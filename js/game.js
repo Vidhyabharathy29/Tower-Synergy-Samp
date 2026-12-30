@@ -68,6 +68,9 @@ class Game {
       menuInstructionsBtn: document.getElementById("menu-instructions-btn"),
       menuAboutBtn: document.getElementById("menu-about-btn"),
       menuBackBtns: document.querySelectorAll("[data-menu-back]"),
+      tutorialBanner: document.getElementById("tutorial-banner"),
+      tutorialStep: document.getElementById("tutorial-step"),
+      tutorialText: document.getElementById("tutorial-text"),
       inspEmpty: document.getElementById("inspector-empty"),
       inspDetails: document.getElementById("inspector-details"),
       inspDot: document.getElementById("insp-dot"),
@@ -201,6 +204,7 @@ class Game {
     this.ui.menuPlayBtn.addEventListener("click", () => {
       this.inMenu = false;
       this.ui.mainMenu.classList.add("hidden");
+      this.syncHUD();
     });
     this.ui.menuInstructionsBtn.addEventListener("click", () => this.showMenu("instructions"));
     this.ui.menuAboutBtn.addEventListener("click", () => this.showMenu("about"));
@@ -531,12 +535,44 @@ class Game {
     this.ui.overlay.classList.remove("hidden");
   }
 
+  updateTutorialState() {
+    if (this.inMenu || this.gameOver || this.waveIndex > 0) {
+      this.tutorialHintTile = null;
+      this.ui.tutorialBanner.classList.add("hidden");
+      return;
+    }
+
+    this.ui.tutorialBanner.classList.remove("hidden");
+    if (this.towers.length === 0) {
+      this.tutorialHintTile = { col: 4, row: 3 };
+      this.ui.tutorialStep.textContent = "Level 1 · Step 1/2";
+      this.ui.tutorialText.innerHTML = "Place a <strong>Pulse</strong> tower (1) on the pulsing pad near the road.";
+    } else if (this.synergyLinks.length === 0) {
+      const first = this.towers[0];
+      // Suggest an adjacent open tile next to the first placed tower
+      const adj = [
+        { col: first.col, row: first.row + 1 },
+        { col: first.col, row: first.row - 1 },
+        { col: first.col + 1, row: first.row },
+        { col: first.col - 1, row: first.row },
+      ].find((t) => t.col >= 0 && t.col < CONFIG.COLS && t.row >= 0 && t.row < CONFIG.ROWS && this.canPlaceAt(t.col, t.row));
+      this.tutorialHintTile = adj || null;
+      this.ui.tutorialStep.textContent = "Level 1 · Step 2/2";
+      this.ui.tutorialText.innerHTML = "Place a <strong>Frost</strong> tower (2) on the pulsing pad to forge a <strong>Shatter</strong> synergy!";
+    } else {
+      this.tutorialHintTile = null;
+      this.ui.tutorialStep.textContent = "Synergy Ready!";
+      this.ui.tutorialText.innerHTML = "Great! Press <strong>Start Wave</strong> (Space) to defeat Wave 1.";
+    }
+  }
+
   syncHUD() {
     this.ui.gold.textContent = this.gold;
     this.ui.lives.textContent = this.lives;
     this.ui.wave.textContent = `${this.waveIndex} / ${WAVES.length}`;
     this.ui.synergy.textContent = this.synergyLinks.length;
     this.ui.waveBtn.disabled = this.spawning || this.waveIndex >= WAVES.length || this.gameOver;
+    this.updateTutorialState();
 
     // Dock cards
     for (const card of this.ui.dock.querySelectorAll(".tower-card")) {

@@ -14,6 +14,7 @@ class Renderer {
     this.drawPlacementZones(ctx);
     this.drawPath(ctx, time);
     this.drawObstacles(ctx);
+    this.drawTutorialHint(ctx, state, time);
     this.drawSynergyLinks(ctx, state.synergyLinks, time);
     this.drawRangeOverlays(ctx, state);
     this.drawTowers(ctx, state.towers, state.selectedTower);
@@ -299,6 +300,31 @@ class Renderer {
 
       ctx.restore();
     }
+  }
+
+  drawTutorialHint(ctx, state, time) {
+    if (state.inMenu || state.gameOver || !state.tutorialHintTile) return;
+    const { col, row } = state.tutorialHintTile;
+    const x = col * CONFIG.TILE + CONFIG.TILE / 2;
+    const y = row * CONFIG.TILE + CONFIG.TILE / 2;
+    const pulse = 0.5 + Math.sin(time * 5) * 0.5;
+
+    ctx.save();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.fillStyle = `rgba(251, 191, 36, ${0.12 + pulse * 0.12})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 24, y - 24, 48, 48, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.75 + pulse * 0.25;
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 27 - pulse * 4, y - 27 - pulse * 4, 54 + pulse * 8, 54 + pulse * 8, 12);
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawSynergyLinks(ctx, links, time) {
