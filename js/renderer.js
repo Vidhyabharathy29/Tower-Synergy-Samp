@@ -85,7 +85,7 @@ class Renderer {
     for (let r = 0; r < CONFIG.ROWS; r++) {
       for (let c = 0; c < CONFIG.COLS; c++) {
         const key = `${c},${r}`;
-        if (PATH_TILES.has(key) || (level >= 2 && level !== 3 && PATH_TILES_2.has(key)) || OBSTACLE_MAP.has(key)) continue;
+        if (PATH_TILES.has(key) || ((level === 2 || level >= 4) && PATH_TILES_2.has(key)) || OBSTACLE_MAP.has(key)) continue;
 
         const x = c * T;
         const y = r * T;
@@ -128,7 +128,7 @@ class Renderer {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    const lanes = (level === 2 || level === 4) ? [PATH_POINTS, PATH_POINTS_2] : [PATH_POINTS];
+    const lanes = (level === 2 || level >= 4) ? [PATH_POINTS, PATH_POINTS_2] : [PATH_POINTS];
 
     for (const lane of lanes) {
       const tracePath = () => {
