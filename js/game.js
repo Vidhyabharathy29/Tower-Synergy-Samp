@@ -341,6 +341,9 @@ class Game {
       const bonus = newLinks * 100;
       this.score += bonus;
       this.floatingTexts.push(new FloatingText(tower.x, tower.y - 24, `SYNERGY +${bonus}`, "#fde047"));
+      SoundFX.playSynergy();
+    } else {
+      SoundFX.playPlace();
     }
 
     this.selectedTower = tower;
@@ -609,6 +612,7 @@ class Game {
   }
 
   fireTower(tower, target) {
+    SoundFX.playAttack(tower.typeId);
     if (tower.typeId === "spark") {
       // Instant chain lightning
       const visited = new Set([target]);
@@ -691,6 +695,8 @@ class Game {
 
   triggerEnd(title, subtitle) {
     this.gameOver = true;
+    if (title === "Victory!") SoundFX.playVictory();
+    else SoundFX.playDefeat();
     this.ui.overlayTitle.textContent = title;
     this.ui.overlaySubtitle.textContent = subtitle;
     this.ui.endScore.textContent = this.score.toLocaleString();
