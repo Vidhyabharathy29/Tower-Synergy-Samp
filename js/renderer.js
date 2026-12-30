@@ -323,6 +323,28 @@ class Renderer {
       ctx.beginPath();
       ctx.arc(px, py, 2.5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Combined effect pill label at midpoint
+      const mx = (link.a.x + link.b.x) / 2;
+      const my = (link.a.y + link.b.y) / 2;
+      ctx.shadowBlur = 0;
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      const tw = ctx.measureText(link.name).width;
+      const pw = tw + 8;
+      const ph = 14;
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "#0b1020";
+      ctx.strokeStyle = link.color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(mx - pw / 2, my - ph / 2, pw, ph, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = link.color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(link.name, mx, my + 0.5);
       ctx.restore();
     }
   }
@@ -671,6 +693,23 @@ class Renderer {
         ctx.lineTo(prev.target.x, prev.target.y);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Preview combined effect label
+        const mx = (x + prev.target.x) / 2;
+        const my = (y + prev.target.y) / 2;
+        ctx.font = "bold 9px Segoe UI, sans-serif";
+        const pw = ctx.measureText(prev.name).width + 8;
+        ctx.fillStyle = "#0b1020";
+        ctx.strokeStyle = prev.color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(mx - pw / 2, my - 7, pw, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = prev.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(prev.name, mx, my + 0.5);
         ctx.restore();
       }
     }
