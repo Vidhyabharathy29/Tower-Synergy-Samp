@@ -144,8 +144,7 @@ class Game {
 
   bindEvents() {
     this.canvas.addEventListener("mousemove", (e) => {
-      const tile = this.getTileFromEvent(e);
-      this.hoverTile = tile;
+      this.hoverTile = this.getTileFromEvent(e);
     });
 
     this.canvas.addEventListener("mouseleave", () => {
@@ -155,23 +154,30 @@ class Game {
     this.canvas.addEventListener("click", (e) => {
       if (this.gameOver || this.inMenu) return;
       const tile = this.getTileFromEvent(e);
-      if (!tile) return;
-
-      const existing = this.towers.find((t) => t.col === tile.col && t.row === tile.row);
-      if (existing) {
-        this.selectedTower = existing;
-        this.buildTypeId = null;
-        this.syncHUD();
-        return;
-      }
-
-      if (this.buildTypeId) {
-        this.tryPlaceTower(tile.col, tile.row, this.buildTypeId);
-      } else {
-        this.selectedTower = null;
-        this.syncHUD();
-      }
+      if (tile) this.handleBoardTap(tile);
     });
+
+    // Touch controls for mobile / tablet placement
+    this.canvas.addEventListener("touchstart", (e) => {
+      if (this.gameOver || this.inMenu || !e.touches.length) return;
+      e.preventDefault();
+      this.hoverTile = this.getTileFromEvent(e.touches[0]);
+    }, { passive: false });
+
+    this.canvas.addEventListener("touchmove", (e) => {
+      if (this.gameOver || this.inMenu || !e.touches.length) return;
+      e.preventDefault();
+      this.hoverTile = this.getTileFromEvent(e.touches[0]);
+    }, { passive: false });
+
+    this.canvas.addEventListener("touchend", (e) => {
+      if (this.gameOver || this.inMenu) return;
+      e.preventDefault();
+      if (this.hoverTile) {
+        this.handleBoardTap(this.hoverTile);
+      }
+      this.hoverTile = null;
+    }, { passive: false });
 
     this.ui.waveBtn.addEventListener("click", () => this.startNextWave());
     this.ui.speedBtn.addEventListener("click", () => {
@@ -222,6 +228,23 @@ class Game {
     });
   }
 
+  handleBoardTap(tile) {
+    const existing = this.towers.find((t) => t.col === tile.col && t.row === tile.row);
+    if (existing) {
+      this.selectedTower = existing;
+      this.buildTypeId = null;
+      this.syncHUD();
+      return;
+    }
+
+    if (this.buildTypeId) {
+      this.tryPlaceTower(tile.col, tile.row, this.buildTypeId);
+    } else {
+      this.selectedTower = null;
+      this.syncHUD();
+    }
+  }
+
   getTileFromEvent(e) {
     const rect = this.canvas.getBoundingClientRect();
     const scaleX = CONFIG.WIDTH / rect.width;
@@ -243,7 +266,17 @@ class Game {
 
   tryPlaceTower(col, row, typeId) {
     const spec = TOWER_TYPES[typeId];
-    if (!this.canPlaceAt(col, row) || this.gold < spec.cost) return;
+    const cx = col * CONFIG.TILE + CONFIG.TILE / 2;
+    const cy = row * CONFIG.TILE + CONFIG.TILE / 2;
+
+    if (!this.canPlaceAt(col, row)) {
+      this.floatingTexts.push(new FloatingText(cx, cy - 12, "Blocked", "#fca5a5"));
+      return;
+    }
+    if (this.gold < spec.cost) {
+      this.floatingTexts.push(new FloatingText(cx, cy - 12, "Need Gold", "#fde047"));
+      return;
+    }
 
     this.gold -= spec.cost;
     const tower = new Tower(col, row, typeId);
