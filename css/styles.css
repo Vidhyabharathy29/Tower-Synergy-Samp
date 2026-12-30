@@ -669,6 +669,50 @@ body {
     grid-template-columns: 1fr;
   }
   .dock {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 8px;
+  }
+  .hud {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .stats {
+    gap: 6px;
+  }
+  .stat-pill {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+  .controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .controls .btn {
+    flex: 1 1 auto;
+    padding: 7px 8px;
+    font-size: 0.78rem;
+  }
+  .dock {
     grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .tower-card {
+    padding: 8px;
+  }
+  .tutorial-banner {
+    white-space: normal;
+    text-align: center;
+    max-width: 94%;
+    font-size: 0.74rem;
+    padding: 5px 10px;
+    border-radius: 10px;
+  }
+  .overlay-stats {
+    grid-template-columns: 1fr;
   }
 }
