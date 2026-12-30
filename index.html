@@ -59,14 +59,42 @@
             </div>
           </div>
 
-          <div class="menu-card hidden" id="menu-instructions">
-            <h2 class="menu-panel-title">Instructions</h2>
-            <ul class="menu-list">
-              <li><strong>Place Towers:</strong> Choose a tower from the bottom dock (or press <code>1</code>–<code>4</code>) and click an open tile.</li>
-              <li><strong>Build Synergies:</strong> Place towers adjacent to each other (orthogonal or diagonal) to form glowing synergy links that boost stats.</li>
-              <li><strong>Manage Towers:</strong> Click any placed tower to inspect its links, upgrade it, or sell it for a refund.</li>
-              <li><strong>Waves &amp; Controls:</strong> Press <strong>Start Wave</strong> (or <code>Space</code>) to send enemies. Toggle <code>1x</code>/<code>2x</code> speed or press <code>P</code> to pause.</li>
-            </ul>
+          <div class="menu-card menu-card-wide hidden" id="menu-instructions">
+            <h2 class="menu-panel-title">How to Play</h2>
+            <div class="instructions-grid">
+              <div class="instr-section">
+                <h3>1. Tower Placement</h3>
+                <p>Pick a tower from the bottom bar (or press <code>1</code>–<code>4</code>), then click any empty green tile on the map. Highlighted bastion pads are great spots near bends. You cannot build on the road, trees, rocks, or ruins.</p>
+              </div>
+              <div class="instr-section">
+                <h3>2. Tower Effects</h3>
+                <ul>
+                  <li><strong>Pulse:</strong> Fast single-target shots.</li>
+                  <li><strong>Frost:</strong> Slows enemies down with icy hits.</li>
+                  <li><strong>Spark:</strong> Instant lightning that jumps between nearby enemies.</li>
+                  <li><strong>Flare:</strong> Heavy shots that damage groups of enemies at once.</li>
+                </ul>
+              </div>
+              <div class="instr-section">
+                <h3>3. Combination Rules</h3>
+                <p>Place two towers next to each other (up, down, left, right, or diagonal) to create a glowing synergy link:</p>
+                <ul>
+                  <li><strong>Frost + Pulse = Shatter:</strong> Extra damage to slowed enemies.</li>
+                  <li><strong>Spark + Pulse = Overcharge:</strong> Both towers shoot faster.</li>
+                  <li><strong>Spark + Frost = Superconduct:</strong> Stronger slow &amp; extra lightning jump.</li>
+                  <li><strong>Flare + Spark = Plasma Nova:</strong> Bigger blast &amp; more damage.</li>
+                  <li><strong>Same Type = Resonance:</strong> More damage &amp; longer range.</li>
+                </ul>
+              </div>
+              <div class="instr-section">
+                <h3>4. Enemy Targets</h3>
+                <p>Each tower automatically aims at the enemy in its range that is <strong>closest to the end</strong> of the road. Click a placed tower anytime to see its range, upgrade it, or sell it for gold.</p>
+              </div>
+              <div class="instr-section instr-full">
+                <h3>5. Game Objectives</h3>
+                <p>Defeat enemies to earn gold and build stronger synergy clusters. Stop them from reaching the red core on the right—if your <strong>Lives</strong> reach 0, you lose. Survive all <strong>12 waves</strong> to win! Press <code>Space</code> to start a wave or <code>P</code> to pause.</p>
+              </div>
+            </div>
             <button class="btn btn-primary menu-btn" data-menu-back>Back</button>
           </div>
 

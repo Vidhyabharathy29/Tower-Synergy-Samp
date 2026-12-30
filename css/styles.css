@@ -230,6 +230,68 @@ body {
   box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6);
 }
 
+.menu-card-wide {
+  width: min(94%, 760px);
+  padding: 22px 26px;
+  max-height: 92%;
+  overflow-y: auto;
+}
+
+.instructions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.instr-section {
+  background: rgba(11, 16, 32, 0.55);
+  border: 1px solid #263459;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.instr-full {
+  grid-column: 1 / -1;
+}
+
+.instr-section h3 {
+  font-size: 0.86rem;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.instr-section p,
+.instr-section li {
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: #cbd5e1;
+}
+
+.instr-section ul {
+  padding-left: 16px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.instr-section code {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 0.74rem;
+  color: var(--accent);
+}
+
+@media (max-width: 680px) {
+  .instructions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .menu-logo {
   width: 46px;
   height: 46px;
