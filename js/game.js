@@ -71,6 +71,7 @@ class Game {
       waveBtn: document.getElementById("wave-btn"),
       speedBtn: document.getElementById("speed-btn"),
       pauseBtn: document.getElementById("pause-btn"),
+      restartBtn: document.getElementById("restart-btn"),
       dock: document.getElementById("tower-dock"),
       overlay: document.getElementById("overlay"),
       overlayTitle: document.getElementById("overlay-title"),
@@ -228,6 +229,7 @@ class Game {
       this.paused = !this.paused;
       this.ui.pauseBtn.textContent = this.paused ? "Resume" : "Pause";
     });
+    this.ui.restartBtn.addEventListener("click", () => this.reset());
 
     this.ui.upgradeBtn.addEventListener("click", () => this.upgradeSelectedTower());
     this.ui.sellBtn.addEventListener("click", () => this.sellSelectedTower());
