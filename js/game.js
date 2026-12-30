@@ -9,6 +9,7 @@ class Game {
     this.level = 1;
     this.gold = CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
+    this.score = 0;
     this.waveIndex = 0;
     this.speedMultiplier = 1;
     this.paused = false;
@@ -63,6 +64,7 @@ class Game {
       lives: document.getElementById("lives-display"),
       wave: document.getElementById("wave-display"),
       synergy: document.getElementById("synergy-display"),
+      score: document.getElementById("score-display"),
       levelBtn: document.getElementById("level-btn"),
       waveBtn: document.getElementById("wave-btn"),
       speedBtn: document.getElementById("speed-btn"),
@@ -320,13 +322,17 @@ class Game {
     }
 
     this.gold -= spec.cost;
+    const prevLinks = this.synergyLinks.length;
     const tower = new Tower(col, row, typeId);
     this.towers.push(tower);
     this.synergyLinks = SynergySystem.recompute(this.towers);
     this.spawnBurst(tower.x, tower.y, spec.color, 10);
 
-    if (tower.synergies.length > 0) {
-      this.floatingTexts.push(new FloatingText(tower.x, tower.y - 24, "SYNERGY!", "#fde047"));
+    const newLinks = this.synergyLinks.length - prevLinks;
+    if (newLinks > 0) {
+      const bonus = newLinks * 100;
+      this.score += bonus;
+      this.floatingTexts.push(new FloatingText(tower.x, tower.y - 24, `SYNERGY +${bonus}`, "#fde047"));
     }
 
     this.selectedTower = tower;
@@ -371,6 +377,7 @@ class Game {
       this.level === 2 ? CONFIG.START_GOLD + 60 :
       CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
+    this.score = 0;
     this.waveIndex = 0;
     this.speedMultiplier = 1;
     this.paused = false;
@@ -612,7 +619,8 @@ class Game {
     const isShatter = proj.shatterBonus > 0 && target.slowTimer > 0;
     if (isShatter) {
       dmg *= 1 + proj.shatterBonus;
-      this.floatingTexts.push(new FloatingText(target.x, target.y - 22, "SHATTER!", "#67e8f9"));
+      this.score += 25;
+      this.floatingTexts.push(new FloatingText(target.x, target.y - 22, "SHATTER! +25", "#67e8f9"));
     }
 
     if (proj.splashRadius > 0) {
@@ -640,6 +648,7 @@ class Game {
     if (enemy.hp <= 0) {
       enemy.dead = true;
       this.gold += enemy.reward;
+      this.score += enemy.reward * 10 + this.synergyLinks.length * 10;
       this.spawnBurst(enemy.x, enemy.y, color, 8);
       this.floatingTexts.push(new FloatingText(enemy.x, enemy.y - 10, `+${enemy.reward}g`, "#fbbf24"));
       this.syncHUD();
@@ -695,6 +704,7 @@ class Game {
     this.ui.lives.textContent = this.lives;
     this.ui.wave.textContent = `${this.waveIndex} / ${WAVES.length}`;
     this.ui.synergy.textContent = this.synergyLinks.length;
+    this.ui.score.textContent = this.score.toLocaleString();
     this.ui.waveBtn.disabled = this.spawning || this.waveIndex >= WAVES.length || this.gameOver;
     this.updateTutorialState();
 
