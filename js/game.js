@@ -177,7 +177,9 @@ class Game {
   }
 
   canPlaceAt(col, row) {
-    if (PATH_TILES.has(`${col},${row}`)) return false;
+    const key = `${col},${row}`;
+    if (PATH_TILES.has(key)) return false;
+    if (OBSTACLE_MAP.has(key)) return false;
     return !this.towers.some((t) => t.col === col && t.row === row);
   }
 

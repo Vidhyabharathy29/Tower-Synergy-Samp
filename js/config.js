@@ -52,6 +52,42 @@ const PATH_POINTS = PATH_GRID.map((p) => ({
   y: p.r * CONFIG.TILE + CONFIG.TILE / 2,
 }));
 
+// Tactical obstacles that block tower placement and give the battlefield structure
+const OBSTACLES = [
+  // Pine tree clusters
+  { c: 1, r: 0, type: "tree" },
+  { c: 2, r: 0, type: "tree" },
+  { c: 0, r: 5, type: "tree" },
+  { c: 1, r: 6, type: "tree" },
+  { c: 0, r: 7, type: "tree" },
+  { c: 5, r: 8, type: "tree" },
+  { c: 6, r: 8, type: "tree" },
+  { c: 13, r: 0, type: "tree" },
+  { c: 14, r: 1, type: "tree" },
+  { c: 13, r: 8, type: "tree" },
+  { c: 14, r: 7, type: "tree" },
+  // Boulders / rock outcrops
+  { c: 5, r: 1, type: "rock" },
+  { c: 9, r: 4, type: "rock" },
+  { c: 1, r: 4, type: "rock" },
+  { c: 13, r: 3, type: "rock" },
+  { c: 9, r: 7, type: "rock" },
+  // Ancient ruins / pillars near chokepoints
+  { c: 5, r: 4, type: "ruin" },
+  { c: 12, r: 7, type: "ruin" },
+];
+
+const OBSTACLE_MAP = new Map(OBSTACLES.map((o) => [`${o.c},${o.r}`, o]));
+
+// Strategic high-ground tower placement pads (visual highlight for prime synergy spots)
+const BUILD_PADS = new Set([
+  "2,3", "4,3", "4,4", "4,5",
+  "6,2", "6,3", "6,5",
+  "8,2", "8,3", "8,5",
+  "10,2", "10,3", "10,4", "10,5",
+  "12,4", "12,6",
+]);
+
 const TOWER_TYPES = {
   pulse: {
     id: "pulse",

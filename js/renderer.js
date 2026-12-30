@@ -1,4 +1,4 @@
-// HTML5 Canvas renderer for Tower Synergy
+// HTML5 Canvas renderer for Tower Synergy — Clean 2D Strategy Battlefield
 
 class Renderer {
   constructor(canvas) {
@@ -10,8 +10,10 @@ class Renderer {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-    this.drawGrid(ctx);
+    this.drawBattlefieldBackground(ctx);
+    this.drawPlacementZones(ctx);
     this.drawPath(ctx, time);
+    this.drawObstacles(ctx);
     this.drawSynergyLinks(ctx, state.synergyLinks, time);
     this.drawRangeOverlays(ctx, state);
     this.drawTowers(ctx, state.towers, state.selectedTower);
@@ -23,12 +25,44 @@ class Renderer {
     this.drawHoverGhost(ctx, state);
   }
 
-  drawGrid(ctx) {
+  drawBattlefieldBackground(ctx) {
     const T = CONFIG.TILE;
-    ctx.fillStyle = "#0e152b";
+
+    // Clean muted strategy grassland gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, CONFIG.HEIGHT);
+    bgGrad.addColorStop(0, "#2b4238");
+    bgGrad.addColorStop(0.5, "#263b32");
+    bgGrad.addColorStop(1, "#1e3028");
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+    // Subtle checkerboard tactical grass tiles
+    for (let r = 0; r < CONFIG.ROWS; r++) {
+      for (let c = 0; c < CONFIG.COLS; c++) {
+        if ((r + c) % 2 === 0) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+          ctx.fillRect(c * T, r * T, T, T);
+        }
+      }
+    }
+
+    // Soft topographic elevation contours for depth
+    ctx.save();
+    ctx.strokeStyle = "rgba(180, 215, 195, 0.06)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(210, 120, 180, 95, 0.15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(660, 390, 220, 120, -0.2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(450, 270, 150, 80, 0.1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Crisp faint grid overlay
+    ctx.strokeStyle = "rgba(203, 225, 215, 0.09)";
     ctx.lineWidth = 1;
     for (let c = 0; c <= CONFIG.COLS; c++) {
       ctx.beginPath();
@@ -44,45 +78,227 @@ class Renderer {
     }
   }
 
+  drawPlacementZones(ctx) {
+    const T = CONFIG.TILE;
+    for (let r = 0; r < CONFIG.ROWS; r++) {
+      for (let c = 0; c < CONFIG.COLS; c++) {
+        const key = `${c},${r}`;
+        if (PATH_TILES.has(key) || OBSTACLE_MAP.has(key)) continue;
+
+        const x = c * T;
+        const y = r * T;
+        const isPrimePad = BUILD_PADS.has(key);
+
+        ctx.save();
+        if (isPrimePad) {
+          // Highlighted stone bastion pad for tactical tower placement
+          ctx.fillStyle = "rgba(226, 238, 232, 0.09)";
+          ctx.strokeStyle = "rgba(186, 230, 210, 0.28)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(x + 6, y + 6, T - 12, T - 12, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Subtle center crosshair rivet
+          ctx.strokeStyle = "rgba(186, 230, 210, 0.22)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + T / 2 - 4, y + T / 2);
+          ctx.lineTo(x + T / 2 + 4, y + T / 2);
+          ctx.moveTo(x + T / 2, y + T / 2 - 4);
+          ctx.lineTo(x + T / 2, y + T / 2 + 4);
+          ctx.stroke();
+        } else {
+          // Subtle corner brackets on standard buildable tiles
+          ctx.fillStyle = "rgba(255, 255, 255, 0.02)";
+          ctx.beginPath();
+          ctx.roundRect(x + 8, y + 8, T - 16, T - 16, 6);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
   drawPath(ctx, time) {
     const T = CONFIG.TILE;
-    // Draw road base
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.beginPath();
-    PATH_POINTS.forEach((p, idx) => {
-      if (idx === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
-    });
-    ctx.strokeStyle = "#1b2645";
-    ctx.lineWidth = T * 0.82;
+
+    const tracePath = () => {
+      ctx.beginPath();
+      PATH_POINTS.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+    };
+
+    // Road shadow
+    ctx.save();
+    ctx.translate(0, 3);
+    tracePath();
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.lineWidth = T * 0.88;
+    ctx.stroke();
+    ctx.restore();
+
+    // Stone curb border
+    tracePath();
+    ctx.strokeStyle = "#7a6f5d";
+    ctx.lineWidth = T * 0.84;
     ctx.stroke();
 
-    // Inner glowing lane
-    ctx.strokeStyle = "#26355d";
-    ctx.lineWidth = T * 0.62;
+    // Packed earth road surface
+    tracePath();
+    ctx.strokeStyle = "#b7a688";
+    ctx.lineWidth = T * 0.68;
     ctx.stroke();
 
-    // Animated directional dashes
-    ctx.setLineDash([12, 16]);
-    ctx.lineDashOffset = -time * 36;
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
-    ctx.lineWidth = 3;
+    // Lighter inner lane
+    tracePath();
+    ctx.strokeStyle = "#cbbba0";
+    ctx.lineWidth = T * 0.48;
+    ctx.stroke();
+
+    // Animated tactical route dashes
+    tracePath();
+    ctx.setLineDash([10, 18]);
+    ctx.lineDashOffset = -time * 32;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Start & End markers
+    // Start Spawn Gate (left)
     const start = PATH_POINTS[0];
-    const end = PATH_POINTS[PATH_POINTS.length - 1];
+    ctx.save();
+    ctx.translate(start.x - 10, start.y);
+    ctx.fillStyle = "#1f2937";
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-12, -18, 24, 36, 6);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = "#34d399";
     ctx.beginPath();
-    ctx.arc(start.x, start.y, 10, 0, Math.PI * 2);
+    ctx.moveTo(-3, -6);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(-3, 6);
+    ctx.closePath();
     ctx.fill();
+    ctx.restore();
 
+    // End Command Core / Citadel (right)
+    const end = PATH_POINTS[PATH_POINTS.length - 1];
+    ctx.save();
+    ctx.translate(end.x + 6, end.y);
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#fb7185";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = "#fb7185";
     ctx.beginPath();
-    ctx.arc(end.x, end.y, 10, 0, Math.PI * 2);
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  drawObstacles(ctx) {
+    const T = CONFIG.TILE;
+    for (const obs of OBSTACLES) {
+      const x = obs.c * T + T / 2;
+      const y = obs.r * T + T / 2;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (obs.type === "tree") {
+        // Ground shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.beginPath();
+        ctx.ellipse(2, 11, 16, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Trunk
+        ctx.fillStyle = "#5c4033";
+        ctx.fillRect(-3, 4, 6, 9);
+
+        // Stylized layered pine canopy
+        ctx.fillStyle = "#1e513e";
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#2b6e53";
+        ctx.beginPath();
+        ctx.arc(-2, -3, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#3f8e6d";
+        ctx.beginPath();
+        ctx.arc(-4, -6, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (obs.type === "rock") {
+        // Shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(3, 10, 17, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main boulder
+        ctx.fillStyle = "#5b6472";
+        ctx.beginPath();
+        ctx.moveTo(-16, 8);
+        ctx.lineTo(-12, -10);
+        ctx.lineTo(2, -15);
+        ctx.lineTo(15, -5);
+        ctx.lineTo(17, 9);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top-left facet highlight
+        ctx.fillStyle = "#7c8798";
+        ctx.beginPath();
+        ctx.moveTo(-12, -10);
+        ctx.lineTo(2, -15);
+        ctx.lineTo(6, -1);
+        ctx.lineTo(-7, 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (obs.type === "ruin") {
+        // Shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.beginPath();
+        ctx.roundRect(-16, -12, 34, 30, 5);
+        ctx.fill();
+
+        // Stone ruin plinth
+        ctx.fillStyle = "#6c757d";
+        ctx.strokeStyle = "#495057";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-15, -15, 30, 30, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Broken pillar ring
+        ctx.fillStyle = "#adb5bd";
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#495057";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
   }
 
   drawSynergyLinks(ctx, links, time) {
@@ -90,7 +306,7 @@ class Renderer {
       ctx.save();
       ctx.strokeStyle = link.color;
       ctx.lineWidth = 3;
-      ctx.globalAlpha = 0.55 + Math.sin(time * 4) * 0.15;
+      ctx.globalAlpha = 0.65 + Math.sin(time * 4) * 0.15;
       ctx.shadowColor = link.color;
       ctx.shadowBlur = 10;
       ctx.beginPath();
@@ -103,7 +319,7 @@ class Renderer {
       const px = link.a.x + (link.b.x - link.a.x) * t;
       const py = link.a.y + (link.b.y - link.a.y) * t;
       ctx.fillStyle = "#ffffff";
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = 0.95;
       ctx.beginPath();
       ctx.arc(px, py, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -115,8 +331,8 @@ class Renderer {
     if (state.selectedTower) {
       const t = state.selectedTower;
       ctx.save();
-      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.fillStyle = "rgba(56, 189, 248, 0.1)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
@@ -132,9 +348,15 @@ class Renderer {
       ctx.save();
       ctx.translate(t.x, t.y);
 
+      // Ground shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+      ctx.beginPath();
+      ctx.roundRect(-18, -15, 38, 38, 9);
+      ctx.fill();
+
       // Base pad
       ctx.fillStyle = "#17213c";
-      ctx.strokeStyle = isSelected ? "#ffffff" : t.synergies.length > 0 ? t.spec.color : "#334155";
+      ctx.strokeStyle = isSelected ? "#ffffff" : t.synergies.length > 0 ? t.spec.color : "#475569";
       ctx.lineWidth = isSelected ? 2.5 : 2;
       ctx.beginPath();
       ctx.roundRect(-20, -20, 40, 40, 9);
@@ -172,6 +394,12 @@ class Renderer {
       ctx.save();
       ctx.translate(e.x, e.y);
 
+      // Drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(0, 9, e.radius * 0.9, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       // Slow frost ring
       if (e.slowTimer > 0) {
         ctx.strokeStyle = "#67e8f9";
@@ -186,7 +414,7 @@ class Renderer {
       ctx.beginPath();
       ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(11, 16, 32, 0.7)";
+      ctx.strokeStyle = "rgba(11, 16, 32, 0.8)";
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -285,7 +513,7 @@ class Renderer {
 
     // Range circle
     ctx.save();
-    ctx.fillStyle = valid ? "rgba(56, 189, 248, 0.1)" : "rgba(239, 68, 68, 0.12)";
+    ctx.fillStyle = valid ? "rgba(56, 189, 248, 0.1)" : "rgba(239, 68, 68, 0.14)";
     ctx.strokeStyle = valid ? spec.color : "#ef4444";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
