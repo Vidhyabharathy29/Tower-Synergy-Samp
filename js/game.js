@@ -1,0 +1,472 @@
+// Main game controller and loop for Tower Synergy
+
+class Game {
+  constructor() {
+    this.canvas = document.getElementById("game-canvas");
+    this.renderer = new Renderer(this.canvas);
+
+    // Core state
+    this.gold = CONFIG.START_GOLD;
+    this.lives = CONFIG.START_LIVES;
+    this.waveIndex = 0;
+    this.speedMultiplier = 1;
+    this.paused = false;
+    this.gameOver = false;
+
+    this.towers = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.arcs = [];
+    this.particles = [];
+    this.floatingTexts = [];
+    this.synergyLinks = [];
+
+    // Wave spawning state
+    this.spawning = false;
+    this.spawnQueue = 0;
+    this.spawnTimer = 0;
+    this.activeWaveCfg = null;
+
+    // Interaction state
+    this.buildTypeId = "pulse";
+    this.selectedTower = null;
+    this.hoverTile = null;
+
+    // Timing
+    this.lastTimestamp = 0;
+    this.elapsedTime = 0;
+
+    this.cacheUI();
+    this.buildTowerDock();
+    this.bindEvents();
+    this.syncHUD();
+
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  cacheUI() {
+    this.ui = {
+      gold: document.getElementById("gold-display"),
+      lives: document.getElementById("lives-display"),
+      wave: document.getElementById("wave-display"),
+      synergy: document.getElementById("synergy-display"),
+      waveBtn: document.getElementById("wave-btn"),
+      speedBtn: document.getElementById("speed-btn"),
+      pauseBtn: document.getElementById("pause-btn"),
+      dock: document.getElementById("tower-dock"),
+      overlay: document.getElementById("overlay"),
+      overlayTitle: document.getElementById("overlay-title"),
+      overlaySubtitle: document.getElementById("overlay-subtitle"),
+      overlayBtn: document.getElementById("overlay-btn"),
+      inspEmpty: document.getElementById("inspector-empty"),
+      inspDetails: document.getElementById("inspector-details"),
+      inspDot: document.getElementById("insp-dot"),
+      inspName: document.getElementById("insp-name"),
+      inspLevel: document.getElementById("insp-level"),
+      inspDmg: document.getElementById("insp-dmg"),
+      inspRate: document.getElementById("insp-rate"),
+      inspRange: document.getElementById("insp-range"),
+      inspLinks: document.getElementById("insp-links"),
+      inspSynergies: document.getElementById("insp-synergies"),
+      upgradeBtn: document.getElementById("upgrade-btn"),
+      sellBtn: document.getElementById("sell-btn"),
+    };
+  }
+
+  buildTowerDock() {
+    this.ui.dock.innerHTML = "";
+    for (const id of TOWER_ORDER) {
+      const spec = TOWER_TYPES[id];
+      const card = document.createElement("button");
+      card.className = "tower-card";
+      card.dataset.towerId = id;
+      card.innerHTML = `
+        <div class="tower-card-left">
+          <span class="tower-swatch" style="background:${spec.color}">${spec.key}</span>
+          <div style="text-align:left">
+            <div class="tower-card-title">${spec.name}</div>
+            <div class="tower-card-role">${spec.role}</div>
+          </div>
+        </div>
+        <span class="tower-card-cost">${spec.cost}g</span>
+      `;
+      card.addEventListener("click", () => {
+        this.buildTypeId = this.buildTypeId === id ? null : id;
+        this.selectedTower = null;
+        this.syncHUD();
+      });
+      this.ui.dock.appendChild(card);
+    }
+  }
+
+  bindEvents() {
+    this.canvas.addEventListener("mousemove", (e) => {
+      const tile = this.getTileFromEvent(e);
+      this.hoverTile = tile;
+    });
+
+    this.canvas.addEventListener("mouseleave", () => {
+      this.hoverTile = null;
+    });
+
+    this.canvas.addEventListener("click", (e) => {
+      if (this.gameOver) return;
+      const tile = this.getTileFromEvent(e);
+      if (!tile) return;
+
+      const existing = this.towers.find((t) => t.col === tile.col && t.row === tile.row);
+      if (existing) {
+        this.selectedTower = existing;
+        this.buildTypeId = null;
+        this.syncHUD();
+        return;
+      }
+
+      if (this.buildTypeId) {
+        this.tryPlaceTower(tile.col, tile.row, this.buildTypeId);
+      } else {
+        this.selectedTower = null;
+        this.syncHUD();
+      }
+    });
+
+    this.ui.waveBtn.addEventListener("click", () => this.startNextWave());
+    this.ui.speedBtn.addEventListener("click", () => {
+      this.speedMultiplier = this.speedMultiplier === 1 ? 2 : 1;
+      this.ui.speedBtn.textContent = `${this.speedMultiplier}x`;
+    });
+    this.ui.pauseBtn.addEventListener("click", () => {
+      this.paused = !this.paused;
+      this.ui.pauseBtn.textContent = this.paused ? "Resume" : "Pause";
+    });
+
+    this.ui.upgradeBtn.addEventListener("click", () => this.upgradeSelectedTower());
+    this.ui.sellBtn.addEventListener("click", () => this.sellSelectedTower());
+    this.ui.overlayBtn.addEventListener("click", () => this.reset());
+
+    window.addEventListener("keydown", (e) => {
+      if (this.gameOver) return;
+      if (e.key === "1") this.buildTypeId = "pulse";
+      else if (e.key === "2") this.buildTypeId = "frost";
+      else if (e.key === "3") this.buildTypeId = "spark";
+      else if (e.key === "4") this.buildTypeId = "flare";
+      else if (e.key === "Escape") {
+        this.buildTypeId = null;
+        this.selectedTower = null;
+      } else if (e.key === " ") {
+        e.preventDefault();
+        this.startNextWave();
+      } else if (e.key.toLowerCase() === "p") {
+        this.paused = !this.paused;
+        this.ui.pauseBtn.textContent = this.paused ? "Resume" : "Pause";
+      }
+      this.syncHUD();
+    });
+  }
+
+  getTileFromEvent(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = CONFIG.WIDTH / rect.width;
+    const scaleY = CONFIG.HEIGHT / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+    const col = Math.floor(x / CONFIG.TILE);
+    const row = Math.floor(y / CONFIG.TILE);
+    if (col < 0 || col >= CONFIG.COLS || row < 0 || row >= CONFIG.ROWS) return null;
+    return { col, row };
+  }
+
+  canPlaceAt(col, row) {
+    if (PATH_TILES.has(`${col},${row}`)) return false;
+    return !this.towers.some((t) => t.col === col && t.row === row);
+  }
+
+  tryPlaceTower(col, row, typeId) {
+    const spec = TOWER_TYPES[typeId];
+    if (!this.canPlaceAt(col, row) || this.gold < spec.cost) return;
+
+    this.gold -= spec.cost;
+    const tower = new Tower(col, row, typeId);
+    this.towers.push(tower);
+    this.synergyLinks = SynergySystem.recompute(this.towers);
+    this.spawnBurst(tower.x, tower.y, spec.color, 10);
+
+    if (tower.synergies.length > 0) {
+      this.floatingTexts.push(new FloatingText(tower.x, tower.y - 24, "SYNERGY!", "#fde047"));
+    }
+
+    this.selectedTower = tower;
+    this.syncHUD();
+  }
+
+  upgradeSelectedTower() {
+    if (!this.selectedTower) return;
+    const cost = this.selectedTower.getUpgradeCost();
+    if (this.gold < cost) return;
+    this.gold -= this.selectedTower.upgrade();
+    this.synergyLinks = SynergySystem.recompute(this.towers);
+    this.spawnBurst(this.selectedTower.x, this.selectedTower.y, "#fbbf24", 12);
+    this.syncHUD();
+  }
+
+  sellSelectedTower() {
+    if (!this.selectedTower) return;
+    this.gold += this.selectedTower.getSellValue();
+    this.towers = this.towers.filter((t) => t.id !== this.selectedTower.id);
+    this.selectedTower = null;
+    this.synergyLinks = SynergySystem.recompute(this.towers);
+    this.syncHUD();
+  }
+
+  startNextWave() {
+    if (this.spawning || this.waveIndex >= WAVES.length || this.gameOver) return;
+    this.activeWaveCfg = WAVES[this.waveIndex];
+    this.spawnQueue = this.activeWaveCfg.count;
+    this.spawnTimer = 0;
+    this.spawning = true;
+    this.waveIndex += 1;
+    this.syncHUD();
+  }
+
+  reset() {
+    this.gold = CONFIG.START_GOLD;
+    this.lives = CONFIG.START_LIVES;
+    this.waveIndex = 0;
+    this.speedMultiplier = 1;
+    this.paused = false;
+    this.gameOver = false;
+    this.towers = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.arcs = [];
+    this.particles = [];
+    this.floatingTexts = [];
+    this.synergyLinks = [];
+    this.spawning = false;
+    this.spawnQueue = 0;
+    this.activeWaveCfg = null;
+    this.selectedTower = null;
+    this.buildTypeId = "pulse";
+    this.ui.overlay.classList.add("hidden");
+    this.ui.speedBtn.textContent = "1x";
+    this.ui.pauseBtn.textContent = "Pause";
+    this.syncHUD();
+  }
+
+  loop(timestamp) {
+    if (!this.lastTimestamp) this.lastTimestamp = timestamp;
+    const rawDt = Math.min(0.05, (timestamp - this.lastTimestamp) / 1000);
+    this.lastTimestamp = timestamp;
+
+    if (!this.paused && !this.gameOver) {
+      const dt = rawDt * this.speedMultiplier;
+      this.elapsedTime += dt;
+      this.update(dt);
+    }
+
+    this.renderer.render(this, this.elapsedTime);
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  update(dt) {
+    // Spawn enemies
+    if (this.spawning && this.activeWaveCfg) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0 && this.spawnQueue > 0) {
+        this.enemies.push(new Enemy(this.activeWaveCfg));
+        this.spawnQueue -= 1;
+        this.spawnTimer = this.activeWaveCfg.interval;
+      }
+      if (this.spawnQueue <= 0) {
+        this.spawning = false;
+      }
+    }
+
+    // Update enemies
+    for (const e of this.enemies) {
+      e.update(dt);
+      if (e.reachedEnd) {
+        this.lives -= 1;
+        e.dead = true;
+        this.syncHUD();
+        if (this.lives <= 0) {
+          this.triggerEnd("Defeat", "Your core was overwhelmed. Try building stronger synergy clusters!");
+          return;
+        }
+      }
+    }
+    this.enemies = this.enemies.filter((e) => !e.dead && !e.reachedEnd);
+
+    // Update towers
+    for (const t of this.towers) {
+      t.cooldown -= dt;
+      const target = this.findTarget(t);
+      if (target) {
+        t.angle = Math.atan2(target.y - t.y, target.x - t.x);
+        if (t.cooldown <= 0) {
+          this.fireTower(t, target);
+          t.cooldown = 1 / t.fireRate;
+        }
+      }
+    }
+
+    // Update projectiles
+    for (const p of this.projectiles) {
+      p.update(dt, this.enemies, (proj, hitEnemy) => this.handleProjectileHit(proj, hitEnemy));
+    }
+    this.projectiles = this.projectiles.filter((p) => !p.done);
+
+    // Update effects
+    this.arcs.forEach((a) => a.update(dt));
+    this.arcs = this.arcs.filter((a) => a.life > 0);
+
+    this.particles.forEach((p) => p.update(dt));
+    this.particles = this.particles.filter((p) => p.life > 0);
+
+    this.floatingTexts.forEach((f) => f.update(dt));
+    this.floatingTexts = this.floatingTexts.filter((f) => f.life > 0);
+
+    // Check victory
+    if (!this.spawning && this.enemies.length === 0 && this.waveIndex >= WAVES.length && !this.gameOver) {
+      this.triggerEnd("Victory!", `You defended all ${WAVES.length} waves with ${this.synergyLinks.length} synergy links!`);
+    }
+  }
+
+  findTarget(tower) {
+    let best = null;
+    for (const e of this.enemies) {
+      if (e.dead || e.reachedEnd) continue;
+      if (Math.hypot(e.x - tower.x, e.y - tower.y) <= tower.range) {
+        if (!best || e.progress > best.progress) {
+          best = e;
+        }
+      }
+    }
+    return best;
+  }
+
+  fireTower(tower, target) {
+    if (tower.typeId === "spark") {
+      // Instant chain lightning
+      const visited = new Set([target]);
+      const points = [{ x: tower.x, y: tower.y }, { x: target.x, y: target.y }];
+      this.damageEnemy(target, tower.damage, tower.spec.color);
+
+      let current = target;
+      for (let i = 0; i < tower.chains; i++) {
+        let next = null;
+        let bestDist = 115;
+        for (const e of this.enemies) {
+          if (e.dead || visited.has(e)) continue;
+          const d = Math.hypot(e.x - current.x, e.y - current.y);
+          if (d < bestDist) {
+            bestDist = d;
+            next = e;
+          }
+        }
+        if (!next) break;
+        visited.add(next);
+        points.push({ x: next.x, y: next.y });
+        this.damageEnemy(next, tower.damage * 0.72, tower.spec.color);
+        current = next;
+      }
+      this.arcs.push(new LightningArc(points, tower.spec.color));
+    } else {
+      this.projectiles.push(new Projectile(tower, target));
+    }
+  }
+
+  handleProjectileHit(proj, target) {
+    let dmg = proj.damage;
+    if (proj.shatterBonus > 0 && target.slowTimer > 0) {
+      dmg *= 1 + proj.shatterBonus;
+    }
+
+    if (proj.splashRadius > 0) {
+      this.spawnBurst(target.x, target.y, proj.color, 10);
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        if (Math.hypot(e.x - target.x, e.y - target.y) <= proj.splashRadius) {
+          this.damageEnemy(e, dmg, proj.color);
+        }
+      }
+    } else {
+      this.damageEnemy(target, dmg, proj.color);
+      if (proj.slowFactor > 0) {
+        target.applySlow(proj.slowFactor, proj.slowDuration);
+      }
+    }
+  }
+
+  damageEnemy(enemy, amount, color) {
+    if (enemy.dead) return;
+    enemy.hp -= amount;
+    if (enemy.hp <= 0) {
+      enemy.dead = true;
+      this.gold += enemy.reward;
+      this.spawnBurst(enemy.x, enemy.y, color, 8);
+      this.floatingTexts.push(new FloatingText(enemy.x, enemy.y - 10, `+${enemy.reward}g`, "#fbbf24"));
+      this.syncHUD();
+    }
+  }
+
+  spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push(new Particle(x, y, color, 95, 2.5, 0.35));
+    }
+  }
+
+  triggerEnd(title, subtitle) {
+    this.gameOver = true;
+    this.ui.overlayTitle.textContent = title;
+    this.ui.overlaySubtitle.textContent = subtitle;
+    this.ui.overlay.classList.remove("hidden");
+  }
+
+  syncHUD() {
+    this.ui.gold.textContent = this.gold;
+    this.ui.lives.textContent = this.lives;
+    this.ui.wave.textContent = `${this.waveIndex} / ${WAVES.length}`;
+    this.ui.synergy.textContent = this.synergyLinks.length;
+    this.ui.waveBtn.disabled = this.spawning || this.waveIndex >= WAVES.length || this.gameOver;
+
+    // Dock cards
+    for (const card of this.ui.dock.querySelectorAll(".tower-card")) {
+      const id = card.dataset.towerId;
+      const spec = TOWER_TYPES[id];
+      card.classList.toggle("selected", this.buildTypeId === id);
+      card.classList.toggle("unaffordable", this.gold < spec.cost);
+    }
+
+    // Inspector
+    if (!this.selectedTower) {
+      this.ui.inspEmpty.classList.remove("hidden");
+      this.ui.inspDetails.classList.add("hidden");
+    } else {
+      const t = this.selectedTower;
+      const upCost = t.getUpgradeCost();
+      this.ui.inspEmpty.classList.add("hidden");
+      this.ui.inspDetails.classList.remove("hidden");
+      this.ui.inspDot.style.background = t.spec.color;
+      this.ui.inspName.textContent = t.spec.name;
+      this.ui.inspLevel.textContent = `Level ${t.level}`;
+      this.ui.inspDmg.textContent = Math.round(t.damage);
+      this.ui.inspRate.textContent = `${t.fireRate.toFixed(1)}/s`;
+      this.ui.inspRange.textContent = Math.round(t.range);
+      this.ui.inspLinks.textContent = t.synergies.length;
+
+      this.ui.inspSynergies.innerHTML = t.synergies
+        .map((s) => `<span class="pair-badge ${s.badgeClass}">${s.name}</span>`)
+        .join("");
+
+      this.ui.upgradeBtn.textContent = `Upgrade (${upCost}g)`;
+      this.ui.upgradeBtn.disabled = this.gold < upCost;
+      this.ui.sellBtn.textContent = `Sell (+${t.getSellValue()}g)`;
+    }
+  }
+}
+
+// Start the game once DOM is ready
+window.addEventListener("DOMContentLoaded", () => {
+  new Game();
+});

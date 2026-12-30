@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tower Synergy</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <h1>Tower Synergy</h1>
+      </div>
+
+      <div class="stats">
+        <div class="stat-pill">
+          <span class="stat-label">Gold</span>
+          <span class="stat-value gold" id="gold-display">180</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Lives</span>
+          <span class="stat-value lives" id="lives-display">20</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Wave</span>
+          <span class="stat-value" id="wave-display">0 / 12</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Synergies</span>
+          <span class="stat-value synergy" id="synergy-display">0</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="wave-btn" class="btn btn-primary">Start Wave</button>
+        <button id="speed-btn" class="btn btn-secondary">1x</button>
+        <button id="pause-btn" class="btn btn-secondary">Pause</button>
+      </div>
+    </header>
+
+    <!-- Main Gameplay Area -->
+    <main class="game-stage">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="900" height="540"></canvas>
+
+        <!-- Start / End Overlay -->
+        <div id="overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <h2 id="overlay-title">Tower Synergy</h2>
+            <p id="overlay-subtitle">Place towers side-by-side to forge powerful synergy links.</p>
+            <button id="overlay-btn" class="btn btn-primary">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Inspector + Synergy Guide -->
+      <aside class="sidebar">
+        <section class="panel" id="inspector-panel">
+          <h3>Tower Inspector</h3>
+          <div id="inspector-empty" class="muted">
+            Select a placed tower to view its active synergies, upgrade, or sell it.
+          </div>
+          <div id="inspector-details" class="hidden">
+            <div class="inspector-header">
+              <span class="tower-dot" id="insp-dot"></span>
+              <div>
+                <div class="insp-name" id="insp-name">Tower</div>
+                <div class="insp-level" id="insp-level">Level 1</div>
+              </div>
+            </div>
+            <div class="insp-stats">
+              <div><span>DMG</span><strong id="insp-dmg">0</strong></div>
+              <div><span>RATE</span><strong id="insp-rate">0/s</strong></div>
+              <div><span>RNG</span><strong id="insp-range">0</strong></div>
+              <div><span>LINKS</span><strong id="insp-links">0</strong></div>
+            </div>
+            <div class="insp-synergies" id="insp-synergies"></div>
+            <div class="insp-actions">
+              <button id="upgrade-btn" class="btn btn-primary btn-sm">Upgrade</button>
+              <button id="sell-btn" class="btn btn-danger btn-sm">Sell</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel synergy-guide">
+          <h3>Synergy Pairs</h3>
+          <ul>
+            <li><span class="pair-badge frost-pulse">Shatter</span> Frost + Pulse (+35% DMG vs slow)</li>
+            <li><span class="pair-badge spark-pulse">Overcharge</span> Spark + Pulse (+30% rate)</li>
+            <li><span class="pair-badge spark-frost">Superconduct</span> Spark + Frost (+1 chain, stronger slow)</li>
+            <li><span class="pair-badge flare-spark">Plasma Nova</span> Flare + Spark (+30% splash, +25% DMG)</li>
+            <li><span class="pair-badge resonance">Resonance</span> Same type (+15% DMG, +10% range)</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Bottom Tower Dock -->
+    <footer class="dock" id="tower-dock">
+      <!-- Populated dynamically by game.js -->
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/synergy.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
