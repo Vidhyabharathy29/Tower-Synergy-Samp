@@ -46,6 +46,44 @@ function buildPathTileSet() {
 
 const PATH_TILES = buildPathTileSet();
 
+// Second enemy path for Level 2 (two simultaneous lanes converging at the core)
+const PATH_GRID_2 = [
+  { c: 0, r: 6 },
+  { c: 4, r: 6 },
+  { c: 4, r: 4 },
+  { c: 8, r: 4 },
+  { c: 8, r: 7 },
+  { c: 12, r: 7 },
+  { c: 12, r: 5 },
+  { c: 14, r: 5 },
+];
+
+const PATH_POINTS_2 = PATH_GRID_2.map((p) => ({
+  x: p.c * CONFIG.TILE + CONFIG.TILE / 2,
+  y: p.r * CONFIG.TILE + CONFIG.TILE / 2,
+}));
+
+function buildPathTileSetFrom(grid) {
+  const set = new Set();
+  for (let i = 0; i < grid.length - 1; i++) {
+    const a = grid[i];
+    const b = grid[i + 1];
+    const dc = Math.sign(b.c - a.c);
+    const dr = Math.sign(b.r - a.r);
+    let c = a.c;
+    let r = a.r;
+    while (c !== b.c || r !== b.r) {
+      set.add(`${c},${r}`);
+      c += dc;
+      r += dr;
+    }
+    set.add(`${b.c},${b.r}`);
+  }
+  return set;
+}
+
+const PATH_TILES_2 = buildPathTileSetFrom(PATH_GRID_2);
+
 // Convert grid waypoints to canvas pixel centers
 const PATH_POINTS = PATH_GRID.map((p) => ({
   x: p.c * CONFIG.TILE + CONFIG.TILE / 2,

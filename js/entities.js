@@ -45,9 +45,10 @@ class Tower {
 }
 
 class Enemy {
-  constructor(waveCfg) {
-    this.x = PATH_POINTS[0].x;
-    this.y = PATH_POINTS[0].y;
+  constructor(waveCfg, pathPoints = PATH_POINTS) {
+    this.pathPoints = pathPoints;
+    this.x = pathPoints[0].x;
+    this.y = pathPoints[0].y;
     this.pathIndex = 0;
     this.maxHp = waveCfg.hp;
     this.hp = waveCfg.hp;
@@ -80,8 +81,8 @@ class Enemy {
     const speed = this.baseSpeed * (1 - this.slowFactor);
     let step = speed * dt;
 
-    while (step > 0 && this.pathIndex < PATH_POINTS.length - 1) {
-      const target = PATH_POINTS[this.pathIndex + 1];
+    while (step > 0 && this.pathIndex < this.pathPoints.length - 1) {
+      const target = this.pathPoints[this.pathIndex + 1];
       const dx = target.x - this.x;
       const dy = target.y - this.y;
       const dist = Math.hypot(dx, dy);
@@ -100,7 +101,7 @@ class Enemy {
       }
     }
 
-    if (this.pathIndex >= PATH_POINTS.length - 1) {
+    if (this.pathIndex >= this.pathPoints.length - 1) {
       this.reachedEnd = true;
     }
   }

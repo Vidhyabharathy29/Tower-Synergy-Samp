@@ -11,9 +11,10 @@ class Renderer {
     ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
     this.drawBattlefieldBackground(ctx);
-    this.drawPlacementZones(ctx);
-    this.drawPath(ctx, time);
+    this.drawPlacementZones(ctx, state.level);
+    this.drawPath(ctx, time, state.level);
     this.drawObstacles(ctx);
+    this.drawHazards(ctx, state.hazards, time);
     this.drawTutorialHint(ctx, state, time);
     this.drawSynergyLinks(ctx, state.synergyLinks, time);
     this.drawRangeOverlays(ctx, state);
@@ -79,12 +80,12 @@ class Renderer {
     }
   }
 
-  drawPlacementZones(ctx) {
+  drawPlacementZones(ctx, level = 1) {
     const T = CONFIG.TILE;
     for (let r = 0; r < CONFIG.ROWS; r++) {
       for (let c = 0; c < CONFIG.COLS; c++) {
         const key = `${c},${r}`;
-        if (PATH_TILES.has(key) || OBSTACLE_MAP.has(key)) continue;
+        if (PATH_TILES.has(key) || (level === 2 && PATH_TILES_2.has(key)) || OBSTACLE_MAP.has(key)) continue;
 
         const x = c * T;
         const y = r * T;
@@ -122,74 +123,78 @@ class Renderer {
     }
   }
 
-  drawPath(ctx, time) {
+  drawPath(ctx, time, level = 1) {
     const T = CONFIG.TILE;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    const tracePath = () => {
+    const lanes = level === 2 ? [PATH_POINTS, PATH_POINTS_2] : [PATH_POINTS];
+
+    for (const lane of lanes) {
+      const tracePath = () => {
+        ctx.beginPath();
+        lane.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+      };
+
+      // Road shadow
+      ctx.save();
+      ctx.translate(0, 3);
+      tracePath();
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.28)";
+      ctx.lineWidth = T * 0.88;
+      ctx.stroke();
+      ctx.restore();
+
+      // Stone curb border
+      tracePath();
+      ctx.strokeStyle = "#7a6f5d";
+      ctx.lineWidth = T * 0.84;
+      ctx.stroke();
+
+      // Packed earth road surface
+      tracePath();
+      ctx.strokeStyle = "#b7a688";
+      ctx.lineWidth = T * 0.68;
+      ctx.stroke();
+
+      // Lighter inner lane
+      tracePath();
+      ctx.strokeStyle = "#cbbba0";
+      ctx.lineWidth = T * 0.48;
+      ctx.stroke();
+
+      // Animated tactical route dashes
+      tracePath();
+      ctx.setLineDash([10, 18]);
+      ctx.lineDashOffset = -time * 32;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Start Spawn Gate
+      const start = lane[0];
+      ctx.save();
+      ctx.translate(start.x - 10, start.y);
+      ctx.fillStyle = "#1f2937";
+      ctx.strokeStyle = lane === PATH_POINTS_2 ? "#fbbf24" : "#34d399";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      PATH_POINTS.forEach((p, idx) => {
-        if (idx === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      });
-    };
-
-    // Road shadow
-    ctx.save();
-    ctx.translate(0, 3);
-    tracePath();
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.28)";
-    ctx.lineWidth = T * 0.88;
-    ctx.stroke();
-    ctx.restore();
-
-    // Stone curb border
-    tracePath();
-    ctx.strokeStyle = "#7a6f5d";
-    ctx.lineWidth = T * 0.84;
-    ctx.stroke();
-
-    // Packed earth road surface
-    tracePath();
-    ctx.strokeStyle = "#b7a688";
-    ctx.lineWidth = T * 0.68;
-    ctx.stroke();
-
-    // Lighter inner lane
-    tracePath();
-    ctx.strokeStyle = "#cbbba0";
-    ctx.lineWidth = T * 0.48;
-    ctx.stroke();
-
-    // Animated tactical route dashes
-    tracePath();
-    ctx.setLineDash([10, 18]);
-    ctx.lineDashOffset = -time * 32;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Start Spawn Gate (left)
-    const start = PATH_POINTS[0];
-    ctx.save();
-    ctx.translate(start.x - 10, start.y);
-    ctx.fillStyle = "#1f2937";
-    ctx.strokeStyle = "#34d399";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(-12, -18, 24, 36, 6);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#34d399";
-    ctx.beginPath();
-    ctx.moveTo(-3, -6);
-    ctx.lineTo(6, 0);
-    ctx.lineTo(-3, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+      ctx.roundRect(-12, -18, 24, 36, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = lane === PATH_POINTS_2 ? "#fbbf24" : "#34d399";
+      ctx.beginPath();
+      ctx.moveTo(-3, -6);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(-3, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // End Command Core / Citadel (right)
     const end = PATH_POINTS[PATH_POINTS.length - 1];
@@ -207,6 +212,30 @@ class Renderer {
     ctx.arc(0, 0, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+
+  drawHazards(ctx, hazards, time) {
+    if (!hazards || !hazards.length) return;
+    for (const h of hazards) {
+      const pulse = 0.5 + Math.sin(time * 7) * 0.5;
+      ctx.save();
+      ctx.fillStyle = `rgba(168, 85, 247, ${0.14 + pulse * 0.14})`;
+      ctx.strokeStyle = "#c084fc";
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.fillStyle = "#e9d5ff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("EMP HAZARD", h.x, h.y - h.radius + 12);
+      ctx.restore();
+    }
   }
 
   drawObstacles(ctx) {

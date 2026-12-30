@@ -6,6 +6,7 @@ class Game {
     this.renderer = new Renderer(this.canvas);
 
     // Core state
+    this.level = 1;
     this.gold = CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.waveIndex = 0;
@@ -13,6 +14,9 @@ class Game {
     this.paused = false;
     this.inMenu = true;
     this.gameOver = false;
+    this.hazards = [];
+    this.hazardTimer = 6;
+    this.spawnToggle = 0;
 
     this.towers = [];
     this.enemies = [];
@@ -51,6 +55,7 @@ class Game {
       lives: document.getElementById("lives-display"),
       wave: document.getElementById("wave-display"),
       synergy: document.getElementById("synergy-display"),
+      levelBtn: document.getElementById("level-btn"),
       waveBtn: document.getElementById("wave-btn"),
       speedBtn: document.getElementById("speed-btn"),
       pauseBtn: document.getElementById("pause-btn"),
@@ -182,6 +187,11 @@ class Game {
       this.hoverTile = null;
     }, { passive: false });
 
+    this.ui.levelBtn.addEventListener("click", () => {
+      this.level = this.level === 1 ? 2 : 1;
+      this.ui.levelBtn.textContent = `Level ${this.level}`;
+      this.reset();
+    });
     this.ui.waveBtn.addEventListener("click", () => this.startNextWave());
     this.ui.speedBtn.addEventListener("click", () => {
       this.speedMultiplier = this.speedMultiplier === 1 ? 2 : 1;
@@ -264,6 +274,7 @@ class Game {
   canPlaceAt(col, row) {
     const key = `${col},${row}`;
     if (PATH_TILES.has(key)) return false;
+    if (this.level === 2 && PATH_TILES_2.has(key)) return false;
     if (OBSTACLE_MAP.has(key)) return false;
     return !this.towers.some((t) => t.col === col && t.row === row);
   }
@@ -326,7 +337,7 @@ class Game {
   }
 
   reset() {
-    this.gold = CONFIG.START_GOLD;
+    this.gold = this.level === 2 ? CONFIG.START_GOLD + 60 : CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.waveIndex = 0;
     this.speedMultiplier = 1;
@@ -339,6 +350,9 @@ class Game {
     this.particles = [];
     this.floatingTexts = [];
     this.synergyLinks = [];
+    this.hazards = [];
+    this.hazardTimer = 6;
+    this.spawnToggle = 0;
     this.spawning = false;
     this.spawnQueue = 0;
     this.activeWaveCfg = null;
@@ -374,17 +388,32 @@ class Game {
   }
 
   update(dt) {
-    // Spawn enemies
+    // Spawn enemies (Level 2 alternates across both simultaneous lanes)
     if (this.spawning && this.activeWaveCfg) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.spawnQueue > 0) {
-        this.enemies.push(new Enemy(this.activeWaveCfg));
+        const lane = this.level === 2 && this.spawnToggle % 2 === 1 ? PATH_POINTS_2 : PATH_POINTS;
+        this.spawnToggle += 1;
+        this.enemies.push(new Enemy(this.activeWaveCfg, lane));
         this.spawnQueue -= 1;
-        this.spawnTimer = this.activeWaveCfg.interval;
+        this.spawnTimer = this.level === 2 ? this.activeWaveCfg.interval * 0.78 : this.activeWaveCfg.interval;
       }
       if (this.spawnQueue <= 0) {
         this.spawning = false;
       }
+    }
+
+    // Dynamic EMP hazards in Level 2
+    if (this.level === 2 && this.waveIndex > 0) {
+      this.hazardTimer -= dt;
+      if (this.hazardTimer <= 0) {
+        const hx = 180 + Math.random() * 540;
+        const hy = 90 + Math.random() * 360;
+        this.hazards = [{ x: hx, y: hy, radius: 75, life: 5.0 }];
+        this.hazardTimer = 9.0;
+      }
+      for (const h of this.hazards) h.life -= dt;
+      this.hazards = this.hazards.filter((h) => h.life > 0);
     }
 
     // Update enemies
@@ -402,8 +431,10 @@ class Game {
     }
     this.enemies = this.enemies.filter((e) => !e.dead && !e.reachedEnd);
 
-    // Update towers
+    // Update towers (EMP hazards temporarily disable towers inside them)
     for (const t of this.towers) {
+      const disabled = this.hazards.some((h) => Math.hypot(t.x - h.x, t.y - h.y) <= h.radius);
+      if (disabled) continue;
       t.cooldown -= dt;
       const target = this.findTarget(t);
       if (target) {
@@ -536,7 +567,7 @@ class Game {
   }
 
   updateTutorialState() {
-    if (this.inMenu || this.gameOver || this.waveIndex > 0) {
+    if (this.inMenu || this.gameOver || this.waveIndex > 0 || this.level !== 1) {
       this.tutorialHintTile = null;
       this.ui.tutorialBanner.classList.add("hidden");
       return;
