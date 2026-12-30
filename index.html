@@ -46,12 +46,51 @@
       <div class="canvas-frame">
         <canvas id="game-canvas" width="900" height="540"></canvas>
 
-        <!-- Start / End Overlay -->
+        <!-- Main Menu Overlay -->
+        <div id="main-menu" class="overlay menu-overlay">
+          <div class="menu-card" id="menu-home">
+            <div class="menu-logo"></div>
+            <h2 class="menu-title">Tower Synergy</h2>
+            <p class="menu-subtitle">Place towers together. Forge glowing synergy links. Defend the core.</p>
+            <div class="menu-buttons">
+              <button id="menu-play-btn" class="btn btn-primary menu-btn">Play</button>
+              <button id="menu-instructions-btn" class="btn btn-secondary menu-btn">Instructions</button>
+              <button id="menu-about-btn" class="btn btn-secondary menu-btn">About</button>
+            </div>
+          </div>
+
+          <div class="menu-card hidden" id="menu-instructions">
+            <h2 class="menu-panel-title">Instructions</h2>
+            <ul class="menu-list">
+              <li><strong>Place Towers:</strong> Choose a tower from the bottom dock (or press <code>1</code>–<code>4</code>) and click an open tile.</li>
+              <li><strong>Build Synergies:</strong> Place towers adjacent to each other (orthogonal or diagonal) to form glowing synergy links that boost stats.</li>
+              <li><strong>Manage Towers:</strong> Click any placed tower to inspect its links, upgrade it, or sell it for a refund.</li>
+              <li><strong>Waves &amp; Controls:</strong> Press <strong>Start Wave</strong> (or <code>Space</code>) to send enemies. Toggle <code>1x</code>/<code>2x</code> speed or press <code>P</code> to pause.</li>
+            </ul>
+            <button class="btn btn-primary menu-btn" data-menu-back>Back</button>
+          </div>
+
+          <div class="menu-card hidden" id="menu-about">
+            <h2 class="menu-panel-title">About</h2>
+            <p class="menu-about-text">
+              <strong>Tower Synergy</strong> is a 2D strategy tower defense game built with HTML5 Canvas, CSS, and vanilla JavaScript.
+            </p>
+            <p class="menu-about-text">
+              Unlike traditional tower defense games, positioning matters as much as upgrades—combine <em>Pulse</em>, <em>Frost</em>, <em>Spark</em>, and <em>Flare</em> towers on tactical bastion pads to trigger chain reactions and defeat all 12 waves.
+            </p>
+            <button class="btn btn-primary menu-btn" data-menu-back>Back</button>
+          </div>
+        </div>
+
+        <!-- End Overlay -->
         <div id="overlay" class="overlay hidden">
           <div class="overlay-card">
             <h2 id="overlay-title">Tower Synergy</h2>
             <p id="overlay-subtitle">Place towers side-by-side to forge powerful synergy links.</p>
-            <button id="overlay-btn" class="btn btn-primary">Play Again</button>
+            <div class="overlay-actions">
+              <button id="overlay-btn" class="btn btn-primary">Play Again</button>
+              <button id="overlay-menu-btn" class="btn btn-secondary">Main Menu</button>
+            </div>
           </div>
         </div>
       </div>

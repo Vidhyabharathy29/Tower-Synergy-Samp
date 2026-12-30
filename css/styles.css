@@ -208,6 +208,97 @@ body {
   margin-bottom: 18px;
 }
 
+.overlay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Main Menu */
+.menu-overlay {
+  z-index: 20;
+  background: rgba(9, 14, 28, 0.84);
+}
+
+.menu-card {
+  background: linear-gradient(180deg, #172242 0%, #11182d 100%);
+  border: 1px solid #30416d;
+  border-radius: 16px;
+  padding: 32px 34px;
+  text-align: center;
+  width: min(92%, 440px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6);
+}
+
+.menu-logo {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--synergy));
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+}
+
+.menu-title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-bottom: 8px;
+}
+
+.menu-panel-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.menu-subtitle {
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.45;
+  margin-bottom: 22px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 0.95rem;
+}
+
+.menu-list {
+  list-style: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #cbd5e1;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  margin-bottom: 20px;
+}
+
+.menu-list code {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.menu-about-text {
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+
 /* Sidebar */
 .sidebar {
   display: flex;

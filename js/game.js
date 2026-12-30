@@ -11,6 +11,7 @@ class Game {
     this.waveIndex = 0;
     this.speedMultiplier = 1;
     this.paused = false;
+    this.inMenu = true;
     this.gameOver = false;
 
     this.towers = [];
@@ -58,6 +59,15 @@ class Game {
       overlayTitle: document.getElementById("overlay-title"),
       overlaySubtitle: document.getElementById("overlay-subtitle"),
       overlayBtn: document.getElementById("overlay-btn"),
+      overlayMenuBtn: document.getElementById("overlay-menu-btn"),
+      mainMenu: document.getElementById("main-menu"),
+      menuHome: document.getElementById("menu-home"),
+      menuInstructions: document.getElementById("menu-instructions"),
+      menuAbout: document.getElementById("menu-about"),
+      menuPlayBtn: document.getElementById("menu-play-btn"),
+      menuInstructionsBtn: document.getElementById("menu-instructions-btn"),
+      menuAboutBtn: document.getElementById("menu-about-btn"),
+      menuBackBtns: document.querySelectorAll("[data-menu-back]"),
       inspEmpty: document.getElementById("inspector-empty"),
       inspDetails: document.getElementById("inspector-details"),
       inspDot: document.getElementById("insp-dot"),
@@ -110,7 +120,7 @@ class Game {
     });
 
     this.canvas.addEventListener("click", (e) => {
-      if (this.gameOver) return;
+      if (this.gameOver || this.inMenu) return;
       const tile = this.getTileFromEvent(e);
       if (!tile) return;
 
@@ -143,9 +153,24 @@ class Game {
     this.ui.upgradeBtn.addEventListener("click", () => this.upgradeSelectedTower());
     this.ui.sellBtn.addEventListener("click", () => this.sellSelectedTower());
     this.ui.overlayBtn.addEventListener("click", () => this.reset());
+    this.ui.overlayMenuBtn.addEventListener("click", () => {
+      this.reset();
+      this.showMenu("home");
+    });
+
+    // Main menu navigation
+    this.ui.menuPlayBtn.addEventListener("click", () => {
+      this.inMenu = false;
+      this.ui.mainMenu.classList.add("hidden");
+    });
+    this.ui.menuInstructionsBtn.addEventListener("click", () => this.showMenu("instructions"));
+    this.ui.menuAboutBtn.addEventListener("click", () => this.showMenu("about"));
+    this.ui.menuBackBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.showMenu("home"));
+    });
 
     window.addEventListener("keydown", (e) => {
-      if (this.gameOver) return;
+      if (this.gameOver || this.inMenu) return;
       if (e.key === "1") this.buildTypeId = "pulse";
       else if (e.key === "2") this.buildTypeId = "frost";
       else if (e.key === "3") this.buildTypeId = "spark";
@@ -255,12 +280,20 @@ class Game {
     this.syncHUD();
   }
 
+  showMenu(screen) {
+    this.inMenu = true;
+    this.ui.mainMenu.classList.remove("hidden");
+    this.ui.menuHome.classList.toggle("hidden", screen !== "home");
+    this.ui.menuInstructions.classList.toggle("hidden", screen !== "instructions");
+    this.ui.menuAbout.classList.toggle("hidden", screen !== "about");
+  }
+
   loop(timestamp) {
     if (!this.lastTimestamp) this.lastTimestamp = timestamp;
     const rawDt = Math.min(0.05, (timestamp - this.lastTimestamp) / 1000);
     this.lastTimestamp = timestamp;
 
-    if (!this.paused && !this.gameOver) {
+    if (!this.paused && !this.gameOver && !this.inMenu) {
       const dt = rawDt * this.speedMultiplier;
       this.elapsedTime += dt;
       this.update(dt);
