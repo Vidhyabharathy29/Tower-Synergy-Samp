@@ -10,6 +10,7 @@ class Game {
     this.gold = CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.score = 0;
+    this.timeLeft = null; // seconds (null = untimed level)
     this.waveIndex = 0;
     this.speedMultiplier = 1;
     this.paused = false;
@@ -65,6 +66,7 @@ class Game {
       wave: document.getElementById("wave-display"),
       synergy: document.getElementById("synergy-display"),
       score: document.getElementById("score-display"),
+      time: document.getElementById("time-display"),
       levelBtn: document.getElementById("level-btn"),
       waveBtn: document.getElementById("wave-btn"),
       speedBtn: document.getElementById("speed-btn"),
@@ -378,6 +380,13 @@ class Game {
       CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.score = 0;
+    // Timed levels: Lv 2 (240s), Lv 4 (220s), Lv 5 (200s), Final Lv 6 (180s)
+    this.timeLeft =
+      this.level === 6 ? 180 :
+      this.level === 5 ? 200 :
+      this.level === 4 ? 220 :
+      this.level === 2 ? 240 :
+      null;
     this.waveIndex = 0;
     this.speedMultiplier = 1;
     this.paused = false;
@@ -469,6 +478,17 @@ class Game {
   }
 
   update(dt) {
+    // Countdown timer (ticks once Wave 1 has started)
+    if (this.timeLeft !== null && this.waveIndex > 0) {
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft <= 0) {
+        this.syncHUD();
+        this.triggerEnd("Time's Up!", `You ran out of time on ${this.level === 6 ? "Final Level" : `Level ${this.level}`}. Score: ${this.score.toLocaleString()}`);
+        return;
+      }
+      this.updateTimeDisplay();
+    }
+
     // Spawn enemies (Levels 2, 4, 5 & Final alternate across both simultaneous lanes)
     if (this.spawning && this.activeWaveCfg) {
       this.spawnTimer -= dt;
@@ -699,12 +719,26 @@ class Game {
     }
   }
 
+  updateTimeDisplay() {
+    if (this.timeLeft === null) {
+      this.ui.time.textContent = "∞";
+      this.ui.time.style.color = "";
+      return;
+    }
+    const secs = Math.ceil(this.timeLeft);
+    const m = Math.floor(secs / 60);
+    const s = String(secs % 60).padStart(2, "0");
+    this.ui.time.textContent = `${m}:${s}`;
+    this.ui.time.style.color = secs <= 30 ? "#fb7185" : "";
+  }
+
   syncHUD() {
     this.ui.gold.textContent = this.gold;
     this.ui.lives.textContent = this.lives;
     this.ui.wave.textContent = `${this.waveIndex} / ${WAVES.length}`;
     this.ui.synergy.textContent = this.synergyLinks.length;
     this.ui.score.textContent = this.score.toLocaleString();
+    this.updateTimeDisplay();
     this.ui.waveBtn.disabled = this.spawning || this.waveIndex >= WAVES.length || this.gameOver;
     this.updateTutorialState();
 
