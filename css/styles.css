@@ -247,6 +247,35 @@ body {
   gap: 10px;
 }
 
+.overlay-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.overlay-stats > div {
+  background: rgba(11, 16, 32, 0.72);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.overlay-stats span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.overlay-stats strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
 /* Main Menu */
 .menu-overlay {
   z-index: 20;

@@ -10,6 +10,7 @@ class Game {
     this.gold = CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.score = 0;
+    this.defeatedCount = 0;
     this.timeLeft = null; // seconds (null = untimed level)
     this.waveIndex = 0;
     this.speedMultiplier = 1;
@@ -76,6 +77,9 @@ class Game {
       overlay: document.getElementById("overlay"),
       overlayTitle: document.getElementById("overlay-title"),
       overlaySubtitle: document.getElementById("overlay-subtitle"),
+      endScore: document.getElementById("end-score"),
+      endDefeated: document.getElementById("end-defeated"),
+      endSynergies: document.getElementById("end-synergies"),
       overlayBtn: document.getElementById("overlay-btn"),
       overlayMenuBtn: document.getElementById("overlay-menu-btn"),
       mainMenu: document.getElementById("main-menu"),
@@ -382,6 +386,7 @@ class Game {
       CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.score = 0;
+    this.defeatedCount = 0;
     // Timed levels: Lv 2 (240s), Lv 4 (220s), Lv 5 (200s), Final Lv 6 (180s)
     this.timeLeft =
       this.level === 6 ? 180 :
@@ -669,6 +674,7 @@ class Game {
     enemy.hp -= amount;
     if (enemy.hp <= 0) {
       enemy.dead = true;
+      this.defeatedCount += 1;
       this.gold += enemy.reward;
       this.score += enemy.reward * 10 + this.synergyLinks.length * 10;
       this.spawnBurst(enemy.x, enemy.y, color, 8);
@@ -687,6 +693,9 @@ class Game {
     this.gameOver = true;
     this.ui.overlayTitle.textContent = title;
     this.ui.overlaySubtitle.textContent = subtitle;
+    this.ui.endScore.textContent = this.score.toLocaleString();
+    this.ui.endDefeated.textContent = this.defeatedCount;
+    this.ui.endSynergies.textContent = this.synergyLinks.length;
     this.ui.overlay.classList.remove("hidden");
   }
 
