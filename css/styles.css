@@ -394,6 +394,67 @@ body {
   margin-bottom: 14px;
 }
 
+/* Level Progression Grid */
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.level-card {
+  background: rgba(11, 16, 32, 0.72);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 12px 8px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.level-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.level-card.completed {
+  border-color: var(--success);
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.level-card.available {
+  border-color: var(--accent);
+}
+
+.level-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.level-card-num {
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.level-card-status {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.level-card.completed .level-card-status {
+  color: var(--success);
+}
+
+.level-card.available .level-card-status {
+  color: var(--accent);
+}
+
 /* Sidebar */
 .sidebar {
   display: flex;

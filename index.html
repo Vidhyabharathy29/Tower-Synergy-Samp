@@ -61,9 +61,17 @@
             <p class="menu-subtitle">Place towers together. Forge glowing synergy links. Defend the core.</p>
             <div class="menu-buttons">
               <button id="menu-play-btn" class="btn btn-primary menu-btn">Play</button>
+              <button id="menu-levels-btn" class="btn btn-secondary menu-btn">Levels</button>
               <button id="menu-instructions-btn" class="btn btn-secondary menu-btn">Instructions</button>
               <button id="menu-about-btn" class="btn btn-secondary menu-btn">About</button>
             </div>
+          </div>
+
+          <div class="menu-card hidden" id="menu-levels">
+            <h2 class="menu-panel-title">Select Level</h2>
+            <p class="menu-subtitle" style="margin-bottom:14px">Complete each battlefield to unlock the next challenge.</p>
+            <div class="level-grid" id="level-grid"></div>
+            <button class="btn btn-primary menu-btn" data-menu-back>Back</button>
           </div>
 
           <div class="menu-card menu-card-wide hidden" id="menu-instructions">

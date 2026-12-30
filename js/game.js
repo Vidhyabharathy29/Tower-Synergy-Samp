@@ -18,6 +18,14 @@ class Game {
     this.hazardTimer = 6;
     this.spawnToggle = 0;
 
+    // Level progression (persisted in localStorage)
+    this.maxUnlockedLevel = Number(localStorage.getItem("ts_maxUnlocked") || 1);
+    try {
+      this.completedLevels = new Set(JSON.parse(localStorage.getItem("ts_completed") || "[]"));
+    } catch {
+      this.completedLevels = new Set();
+    }
+
     this.towers = [];
     this.enemies = [];
     this.projectiles = [];
@@ -67,6 +75,9 @@ class Game {
       overlayMenuBtn: document.getElementById("overlay-menu-btn"),
       mainMenu: document.getElementById("main-menu"),
       menuHome: document.getElementById("menu-home"),
+      menuLevels: document.getElementById("menu-levels"),
+      levelGrid: document.getElementById("level-grid"),
+      menuLevelsBtn: document.getElementById("menu-levels-btn"),
       menuInstructions: document.getElementById("menu-instructions"),
       menuAbout: document.getElementById("menu-about"),
       menuPlayBtn: document.getElementById("menu-play-btn"),
@@ -202,9 +213,7 @@ class Game {
     }, { passive: false });
 
     this.ui.levelBtn.addEventListener("click", () => {
-      this.level = this.level >= 6 ? 1 : this.level + 1;
-      this.ui.levelBtn.textContent = this.level === 6 ? "Final (Lv 6)" : `Level ${this.level}`;
-      this.reset();
+      this.showMenu("levels");
     });
     this.ui.waveBtn.addEventListener("click", () => this.startNextWave());
     this.ui.speedBtn.addEventListener("click", () => {
@@ -230,6 +239,7 @@ class Game {
       this.ui.mainMenu.classList.add("hidden");
       this.syncHUD();
     });
+    this.ui.menuLevelsBtn.addEventListener("click", () => this.showMenu("levels"));
     this.ui.menuInstructionsBtn.addEventListener("click", () => this.showMenu("instructions"));
     this.ui.menuAboutBtn.addEventListener("click", () => this.showMenu("about"));
     this.ui.menuBackBtns.forEach((btn) => {
@@ -375,6 +385,14 @@ class Game {
     this.hazards = [];
     this.hazardTimer = 6;
     this.spawnToggle = 0;
+
+    // Level progression (persisted in localStorage)
+    this.maxUnlockedLevel = Number(localStorage.getItem("ts_maxUnlocked") || 1);
+    try {
+      this.completedLevels = new Set(JSON.parse(localStorage.getItem("ts_completed") || "[]"));
+    } catch {
+      this.completedLevels = new Set();
+    }
     this.spawning = false;
     this.spawnQueue = 0;
     this.activeWaveCfg = null;
@@ -386,12 +404,46 @@ class Game {
     this.syncHUD();
   }
 
+  saveProgress() {
+    localStorage.setItem("ts_maxUnlocked", String(this.maxUnlockedLevel));
+    localStorage.setItem("ts_completed", JSON.stringify([...this.completedLevels]));
+  }
+
+  renderLevelGrid() {
+    this.ui.levelGrid.innerHTML = "";
+    for (let lvl = 1; lvl <= 6; lvl++) {
+      const isCompleted = this.completedLevels.has(lvl);
+      const isUnlocked = lvl <= this.maxUnlockedLevel;
+      const btn = document.createElement("button");
+      btn.className = `level-card ${isCompleted ? "completed" : isUnlocked ? "available" : "locked"}`;
+      btn.disabled = !isUnlocked;
+      const label = lvl === 6 ? "Final" : `Lv ${lvl}`;
+      const status = isCompleted ? "Completed" : isUnlocked ? "Available" : "Locked";
+      btn.innerHTML = `
+        <span class="level-card-num">${label}</span>
+        <span class="level-card-status">${status}</span>
+      `;
+      if (isUnlocked) {
+        btn.addEventListener("click", () => {
+          this.level = lvl;
+          this.ui.levelBtn.textContent = lvl === 6 ? "Final (Lv 6)" : `Level ${lvl}`;
+          this.inMenu = false;
+          this.ui.mainMenu.classList.add("hidden");
+          this.reset();
+        });
+      }
+      this.ui.levelGrid.appendChild(btn);
+    }
+  }
+
   showMenu(screen) {
     this.inMenu = true;
     this.ui.mainMenu.classList.remove("hidden");
     this.ui.menuHome.classList.toggle("hidden", screen !== "home");
+    this.ui.menuLevels.classList.toggle("hidden", screen !== "levels");
     this.ui.menuInstructions.classList.toggle("hidden", screen !== "instructions");
     this.ui.menuAbout.classList.toggle("hidden", screen !== "about");
+    if (screen === "levels") this.renderLevelGrid();
   }
 
   loop(timestamp) {
@@ -499,7 +551,13 @@ class Game {
 
     // Check victory
     if (!this.spawning && this.enemies.length === 0 && this.waveIndex >= WAVES.length && !this.gameOver) {
-      this.triggerEnd("Victory!", `You defended all ${WAVES.length} waves with ${this.synergyLinks.length} synergy links!`);
+      this.completedLevels.add(this.level);
+      if (this.level >= this.maxUnlockedLevel && this.level < 6) {
+        this.maxUnlockedLevel = this.level + 1;
+      }
+      this.saveProgress();
+      const nextMsg = this.level < 6 ? ` Level ${this.level + 1} is now unlocked!` : " You conquered all 6 levels!";
+      this.triggerEnd("Victory!", `You defended all ${WAVES.length} waves with ${this.synergyLinks.length} synergy links!${nextMsg}`);
     }
   }
 
