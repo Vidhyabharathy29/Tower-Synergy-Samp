@@ -202,7 +202,7 @@ class Game {
     }, { passive: false });
 
     this.ui.levelBtn.addEventListener("click", () => {
-      this.level = this.level >= 3 ? 1 : this.level + 1;
+      this.level = this.level >= 4 ? 1 : this.level + 1;
       this.ui.levelBtn.textContent = `Level ${this.level}`;
       this.reset();
     });
@@ -290,7 +290,7 @@ class Game {
   canPlaceAt(col, row) {
     const key = `${col},${row}`;
     if (PATH_TILES.has(key)) return false;
-    if (this.level === 2 && PATH_TILES_2.has(key)) return false;
+    if ((this.level === 2 || this.level === 4) && PATH_TILES_2.has(key)) return false;
     if (OBSTACLE_MAP.has(key)) return false;
     return !this.towers.some((t) => t.col === col && t.row === row);
   }
@@ -353,7 +353,11 @@ class Game {
   }
 
   reset() {
-    this.gold = this.level === 3 ? CONFIG.START_GOLD + 120 : this.level === 2 ? CONFIG.START_GOLD + 60 : CONFIG.START_GOLD;
+    this.gold =
+      this.level === 4 ? CONFIG.START_GOLD + 180 :
+      this.level === 3 ? CONFIG.START_GOLD + 120 :
+      this.level === 2 ? CONFIG.START_GOLD + 60 :
+      CONFIG.START_GOLD;
     this.lives = CONFIG.START_LIVES;
     this.waveIndex = 0;
     this.speedMultiplier = 1;
@@ -404,29 +408,37 @@ class Game {
   }
 
   update(dt) {
-    // Spawn enemies (Level 2 alternates across both simultaneous lanes)
+    // Spawn enemies (Levels 2 & 4 alternate across both simultaneous lanes)
     if (this.spawning && this.activeWaveCfg) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.spawnQueue > 0) {
-        const lane = this.level === 2 && this.spawnToggle % 2 === 1 ? PATH_POINTS_2 : PATH_POINTS;
+        const lane = (this.level === 2 || this.level === 4) && this.spawnToggle % 2 === 1 ? PATH_POINTS_2 : PATH_POINTS;
         this.spawnToggle += 1;
         this.enemies.push(new Enemy(this.activeWaveCfg, lane));
         this.spawnQueue -= 1;
-        this.spawnTimer = this.level === 2 ? this.activeWaveCfg.interval * 0.78 : this.activeWaveCfg.interval;
+        this.spawnTimer = this.level === 4 ? this.activeWaveCfg.interval * 0.65 : this.level === 2 ? this.activeWaveCfg.interval * 0.78 : this.activeWaveCfg.interval;
       }
       if (this.spawnQueue <= 0) {
         this.spawning = false;
       }
     }
 
-    // Dynamic EMP hazards in Level 2
-    if (this.level === 2 && this.waveIndex > 0) {
+    // Dynamic EMP hazards in Levels 2 & 4
+    if ((this.level === 2 || this.level === 4) && this.waveIndex > 0) {
       this.hazardTimer -= dt;
       if (this.hazardTimer <= 0) {
         const hx = 180 + Math.random() * 540;
         const hy = 90 + Math.random() * 360;
-        this.hazards = [{ x: hx, y: hy, radius: 75, life: 5.0 }];
-        this.hazardTimer = 9.0;
+        this.hazards = [{ x: hx, y: hy, radius: this.level === 4 ? 85 : 75, life: 5.0 }];
+        if (this.level === 4) {
+          this.hazards.push({
+            x: 180 + Math.random() * 540,
+            y: 90 + Math.random() * 360,
+            radius: 65,
+            life: 4.5,
+          });
+        }
+        this.hazardTimer = this.level === 4 ? 8.0 : 9.0;
       }
       for (const h of this.hazards) h.life -= dt;
       this.hazards = this.hazards.filter((h) => h.life > 0);
