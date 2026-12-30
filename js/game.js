@@ -83,6 +83,39 @@ class Game {
     };
   }
 
+  getTowerIconSVG(id) {
+    if (id === "pulse") {
+      return `<svg viewBox="0 0 28 28" width="22" height="22">
+        <rect x="3" y="3" width="22" height="22" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+        <rect x="14" y="9.5" width="11" height="3" fill="#cbd5e1"/>
+        <rect x="14" y="15.5" width="11" height="3" fill="#cbd5e1"/>
+        <circle cx="13" cy="14" r="6" fill="#38bdf8"/>
+        <circle cx="13" cy="14" r="2.5" fill="#e0f2fe"/>
+      </svg>`;
+    }
+    if (id === "frost") {
+      return `<svg viewBox="0 0 28 28" width="22" height="22">
+        <polygon points="14,2 24,8 24,20 14,26 4,20 4,8" fill="#0f2c3a" stroke="#67e8f9" stroke-width="1.5"/>
+        <polygon points="22,14 14,9 6,14 14,19" fill="#22d3ee"/>
+        <polygon points="18,14 14,11 10,14 14,17" fill="#cffafe"/>
+      </svg>`;
+    }
+    if (id === "spark") {
+      return `<svg viewBox="0 0 28 28" width="22" height="22">
+        <circle cx="14" cy="14" r="11" fill="#27272a" stroke="#d97706" stroke-width="2"/>
+        <circle cx="14" cy="14" r="7" fill="none" stroke="#a16207" stroke-width="1.5"/>
+        <circle cx="14" cy="14" r="5" fill="#fde047"/>
+        <circle cx="14" cy="14" r="2.2" fill="#fef9c3"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 28 28" width="22" height="22">
+      <rect x="3" y="3" width="22" height="22" rx="5" fill="#292524" stroke="#c2410c" stroke-width="1.8"/>
+      <rect x="13" y="9" width="11" height="10" fill="#44403c"/>
+      <circle cx="12" cy="14" r="6" fill="#ea580c"/>
+      <circle cx="12" cy="14" r="3" fill="#fdba74"/>
+    </svg>`;
+  }
+
   buildTowerDock() {
     this.ui.dock.innerHTML = "";
     for (const id of TOWER_ORDER) {
@@ -92,10 +125,10 @@ class Game {
       card.dataset.towerId = id;
       card.innerHTML = `
         <div class="tower-card-left">
-          <span class="tower-swatch" style="background:${spec.color}">${spec.key}</span>
+          <span class="tower-swatch" style="background:transparent">${this.getTowerIconSVG(id)}</span>
           <div style="text-align:left">
             <div class="tower-card-title">${spec.name}</div>
-            <div class="tower-card-role">${spec.role}</div>
+            <div class="tower-card-role">${spec.role} · [${spec.key}]</div>
           </div>
         </div>
         <span class="tower-card-cost">${spec.cost}g</span>

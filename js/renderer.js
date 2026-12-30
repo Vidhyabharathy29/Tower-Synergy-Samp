@@ -349,43 +349,207 @@ class Renderer {
       ctx.translate(t.x, t.y);
 
       // Ground shadow
-      ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
       ctx.beginPath();
-      ctx.roundRect(-18, -15, 38, 38, 9);
+      ctx.ellipse(0, 8, 20, 14, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Base pad
-      ctx.fillStyle = "#17213c";
-      ctx.strokeStyle = isSelected ? "#ffffff" : t.synergies.length > 0 ? t.spec.color : "#475569";
-      ctx.lineWidth = isSelected ? 2.5 : 2;
-      ctx.beginPath();
-      ctx.roundRect(-20, -20, 40, 40, 9);
-      ctx.fill();
-      ctx.stroke();
-
-      // Rotating turret head
-      ctx.save();
-      ctx.rotate(t.angle);
-      ctx.fillStyle = t.spec.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, 11, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Barrel
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillRect(6, -3, 12, 6);
-      ctx.restore();
-
-      // Level pips
-      for (let i = 0; i < t.level; i++) {
-        ctx.fillStyle = "#fbbf24";
+      // Shared selection / synergy base ring
+      if (isSelected || t.synergies.length > 0) {
+        ctx.strokeStyle = isSelected ? "#ffffff" : t.spec.color;
+        ctx.lineWidth = isSelected ? 2.5 : 1.8;
+        ctx.globalAlpha = isSelected ? 1 : 0.75;
         ctx.beginPath();
-        ctx.arc(-8 + i * 8, 15, 2.3, 0, Math.PI * 2);
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw distinct 2D sprite per tower type
+      if (t.typeId === "pulse") {
+        this.drawPulseSprite(ctx, t.angle);
+      } else if (t.typeId === "frost") {
+        this.drawFrostSprite(ctx, t.angle);
+      } else if (t.typeId === "spark") {
+        this.drawSparkSprite(ctx);
+      } else if (t.typeId === "flare") {
+        this.drawFlareSprite(ctx, t.angle);
+      }
+
+      // Level pips below tower
+      for (let i = 0; i < t.level; i++) {
+        const offsetX = -((t.level - 1) * 7) / 2 + i * 7;
+        ctx.fillStyle = "#fbbf24";
+        ctx.strokeStyle = "#0b1020";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(offsetX, 17, 2.6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
 
       ctx.restore();
     }
+  }
+
+  drawPulseSprite(ctx, angle) {
+    // Octagonal steel bunker base
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-18, -18, 36, 36, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating twin-barrel kinetic turret
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(4, -7, 16, 4.5);
+    ctx.fillRect(4, 2.5, 16, 4.5);
+
+    ctx.fillStyle = "#0284c7";
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.beginPath();
+    ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawFrostSprite(ctx, angle) {
+    // Hexagonal frosted base
+    ctx.fillStyle = "#0f2c3a";
+    ctx.strokeStyle = "#67e8f9";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const px = Math.cos(a) * 19;
+      const py = Math.sin(a) * 19;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating crystalline emitter
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.fillStyle = "#22d3ee";
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(4, -7);
+    ctx.lineTo(-9, -6);
+    ctx.lineTo(-13, 0);
+    ctx.lineTo(-9, 6);
+    ctx.lineTo(4, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bright icy core facet
+    ctx.fillStyle = "#cffafe";
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(0, -5);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(0, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawSparkSprite(ctx) {
+    // Dark insulated base
+    ctx.fillStyle = "#27272a";
+    ctx.strokeStyle = "#a16207";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Copper coil rings
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Four prong insulators
+    ctx.fillStyle = "#94a3b8";
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 2) * i + Math.PI / 4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 14, Math.sin(a) * 14, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Glowing Tesla orb
+    ctx.save();
+    ctx.shadowColor = "#fde047";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fef9c3";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawFlareSprite(ctx, angle) {
+    // Heavy reinforced artillery base
+    ctx.fillStyle = "#292524";
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-19, -19, 38, 38, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Corner armor rivets
+    ctx.fillStyle = "#fb923c";
+    for (const [rx, ry] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rotating wide solar mortar
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.fillStyle = "#44403c";
+    ctx.fillRect(0, -8, 17, 16);
+    ctx.fillStyle = "#fb923c";
+    ctx.fillRect(14, -7, 4, 14);
+
+    // Molten solar core
+    ctx.fillStyle = "#ea580c";
+    ctx.beginPath();
+    ctx.arc(-1, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fdba74";
+    ctx.beginPath();
+    ctx.arc(-1, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff7ed";
+    ctx.beginPath();
+    ctx.arc(-1, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawEnemies(ctx, enemies) {
