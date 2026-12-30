@@ -479,12 +479,15 @@ class Game {
 
   handleProjectileHit(proj, target) {
     let dmg = proj.damage;
-    if (proj.shatterBonus > 0 && target.slowTimer > 0) {
+    const isShatter = proj.shatterBonus > 0 && target.slowTimer > 0;
+    if (isShatter) {
       dmg *= 1 + proj.shatterBonus;
+      this.floatingTexts.push(new FloatingText(target.x, target.y - 22, "SHATTER!", "#67e8f9"));
     }
 
     if (proj.splashRadius > 0) {
-      this.spawnBurst(target.x, target.y, proj.color, 10);
+      this.spawnBurst(target.x, target.y, proj.color, 12);
+      this.floatingTexts.push(new FloatingText(target.x, target.y - 16, `-${Math.round(dmg)}`, "#fdba74"));
       for (const e of this.enemies) {
         if (e.dead) continue;
         if (Math.hypot(e.x - target.x, e.y - target.y) <= proj.splashRadius) {
@@ -495,6 +498,8 @@ class Game {
       this.damageEnemy(target, dmg, proj.color);
       if (proj.slowFactor > 0) {
         target.applySlow(proj.slowFactor, proj.slowDuration);
+        this.spawnBurst(target.x, target.y, "#67e8f9", 5);
+        this.floatingTexts.push(new FloatingText(target.x, target.y - 18, "SLOW", "#67e8f9"));
       }
     }
   }
